@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.8";
+        public const string Version = "1.0.9";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -4264,10 +4264,30 @@ namespace SnoopWinZones
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern uint RegisterWindowMessage(string name);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
 
+        /// <summary>Rodando fora da pasta instalada: guarda os dados ao lado do exe (pendrive, pasta
+        /// portatil) em vez de %LOCALAPPDATA%. Nada a configurar: basta copiar o exe.</summary>
+        public static readonly bool Portable = DetectPortable();
+
+        private static bool DetectPortable()
+        {
+            try
+            {
+                string here = Path.GetFullPath(Path.GetDirectoryName(Application.ExecutablePath)).TrimEnd('\\');
+                string inst = Path.GetFullPath(InstalledDir).TrimEnd('\\');
+                return !string.Equals(here, inst, StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
+        private static string InstalledDir
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SnoopWinZones"); }
+        }
+
         /// <summary>Mensagem registrada usada para acordar a instancia que ja esta rodando.</summary>
         public static uint ShowMessage
         {
-            get { try { return RegisterWindowMessage("SnoopWinZones_Show"); } catch { return 0; } }
+            get { try { return RegisterWindowMessage("SnoopWinZones_Show" + (Portable ? "_P" : "")); } catch { return 0; } }
         }
 
         /// <summary>Abrir o exe de novo traz a janela de configuracao da instancia atual.</summary>
@@ -4276,9 +4296,30 @@ namespace SnoopWinZones
             try { PostMessage(new IntPtr(0xFFFF), ShowMessage, IntPtr.Zero, IntPtr.Zero); } catch { }
         }
 
+        private static string _dataDir;
+
         public static string DataDir
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SnoopWinZones"); }
+            get
+            {
+                if (_dataDir != null) return _dataDir;
+                string inst = InstalledDir;
+                if (!Portable) return _dataDir = inst;
+                string dir = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "dados");
+                try
+                {
+                    Directory.CreateDirectory(dir);
+                    string probe = Path.Combine(dir, ".escrita");
+                    File.WriteAllText(probe, "ok");
+                    File.Delete(probe);
+                    return _dataDir = dir;
+                }
+                catch
+                {
+                    // pasta sem permissao de escrita (pendrive protegido): volta para o padrao
+                    return _dataDir = inst;
+                }
+            }
         }
 
         public static void Log(string s)
@@ -4298,14 +4339,14 @@ namespace SnoopWinZones
             AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) { Log("FATAL " + e.ExceptionObject); };
             Application.ThreadException += delegate(object s, System.Threading.ThreadExceptionEventArgs e) { Log("THREAD " + e.Exception); };
             bool created;
-            Mutex mutex = new Mutex(true, "SnoopWinZones_SingleInstance", out created);
+            Mutex mutex = new Mutex(true, "SnoopWinZones_SingleInstance" + (Portable ? "_P" : ""), out created);
             if (!created) { SignalRunning(); return; }
             try { SetProcessDPIAware(); } catch { }
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch { }
             try { ServicePointManager.Expect100Continue = false; } catch { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Log("start");
+            Log("start" + (Portable ? " (portatil, dados em " + DataDir + ")" : ""));
             AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(delegate(object s, UnhandledExceptionEventArgs e) { Log("CRASH " + e.ExceptionObject); });
             try
             {
