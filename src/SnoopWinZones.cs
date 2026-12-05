@@ -3412,17 +3412,36 @@ namespace SnoopWinZones
             MessageBox.Show(text, Lang.F("menu.about", Brand.Name), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
+        private ConfigForm _cfgForm;
+
         private void OpenConfig()
         {
             try
             {
+                // se a janela de configuracao ja esta aberta, so traz para a frente
+                if (_cfgForm != null && !_cfgForm.IsDisposed)
+                {
+                    Log("config ja aberta, ativando");
+                    if (!_cfgForm.Visible) _cfgForm.Show();
+                    if (_cfgForm.WindowState == FormWindowState.Minimized) _cfgForm.WindowState = FormWindowState.Normal;
+                    _cfgForm.TopMost = true;
+                    _cfgForm.Activate();
+                    _cfgForm.TopMost = false;
+                    return;
+                }
                 _mons = Monitors.All();
                 Log("abrindo configuracao");
                 ConfigForm f = new ConfigForm(_mons, _cfg, new Func<Mon, bool>(OpenCanvasEditor), new Action(CheckUpdatesNow), new Action(ReopenAfterLanguageChange));
                 // vidro fosco: captura o que esta atras da janela antes de ela aparecer
                 try { f.SetFrost(Draw.BlurShot(f.Bounds, 14)); } catch { }
+                _cfgForm = f;
+                f.FormClosed += new FormClosedEventHandler(delegate(object s, FormClosedEventArgs e) { if (s == _cfgForm) _cfgForm = null; });
+                // traz para a frente mesmo com outra janela em tela cheia no monitor
+                f.TopMost = true;
                 f.Show();
                 f.Activate();
+                f.BringToFront();
+                f.TopMost = false;
             }
             catch (Exception ex) { Log("config err " + ex.Message); }
         }
