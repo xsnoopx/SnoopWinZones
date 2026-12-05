@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.5";
+        public const string Version = "1.0.6";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -235,6 +235,236 @@ namespace SnoopWinZones
             }
         }
 
+        public enum Ico { None, Close, Chevron, Plus, Minus, Monitor, Refresh, Trash, Pencil, Save }
+
+        private static Bitmap _backCache;
+        private static int _backW, _backH;
+
+        /// <summary>Fundo do app: base indigo com manchas de cor difusas (estilo liquid glass).</summary>
+        public static Bitmap Backdrop(int w, int h)
+        {
+            if (w < 8 || h < 8) return null;
+            if (_backCache != null && _backW == w && _backH == h) return _backCache;
+            try
+            {
+                Bitmap b = new Bitmap(w, h);
+                using (Graphics g = Graphics.FromImage(b))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    LiquidBackdrop(g, w, h);
+                }
+                if (_backCache != null) _backCache.Dispose();
+                _backCache = b;
+                _backW = w;
+                _backH = h;
+                return b;
+            }
+            catch { return null; }
+        }
+
+        public static void LiquidBackdrop(Graphics g, int w, int h)
+        {
+            using (LinearGradientBrush bg = new LinearGradientBrush(new Rectangle(0, 0, w, h + 1), Color.FromArgb(42, 28, 100), Color.FromArgb(13, 10, 36), 62f))
+                g.FillRectangle(bg, 0, 0, w, h);
+            Blob(g, new Rectangle(-(int)(w * 0.45f), -(int)(h * 0.4f), (int)(w * 0.95f), (int)(h * 0.9f)), Color.FromArgb(170, 178, 34, 210));
+            Blob(g, new Rectangle((int)(w * 0.3f), -(int)(h * 0.42f), (int)(w * 1.2f), (int)(h * 1.35f)), Color.FromArgb(235, 40, 118, 255));
+            Blob(g, new Rectangle((int)(w * 0.62f), (int)(h * 0.18f), (int)(w * 0.55f), (int)(h * 0.55f)), Color.FromArgb(90, 150, 190, 255));
+            Blob(g, new Rectangle(-(int)(w * 0.34f), (int)(h * 0.34f), (int)(w * 1.35f), (int)(h * 1.0f)), Color.FromArgb(190, 118, 46, 226));
+            Blob(g, new Rectangle((int)(w * 0.52f), (int)(h * 0.62f), (int)(w * 0.75f), (int)(h * 0.75f)), Color.FromArgb(120, 10, 180, 216));
+            Blob(g, new Rectangle((int)(w * 0.56f), -(int)(h * 0.16f), (int)(w * 0.6f), (int)(h * 0.55f)), Color.FromArgb(140, 104, 158, 255));
+            // vinheta nas bordas, como numa foto desfocada
+            using (GraphicsPath vp = new GraphicsPath())
+            {
+                vp.AddRectangle(new Rectangle(0, 0, w, h));
+                using (PathGradientBrush vb = new PathGradientBrush(vp))
+                {
+                    vb.CenterColor = Color.FromArgb(0, 6, 4, 20);
+                    vb.SurroundColors = new Color[] { Color.FromArgb(86, 6, 4, 20) };
+                    vb.FocusScales = new PointF(0.6f, 0.6f);
+                    g.FillPath(vb, vp);
+                }
+            }
+            using (LinearGradientBrush sh = new LinearGradientBrush(new Rectangle(-w, -h, w * 3, h * 3), Color.FromArgb(12, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 38f))
+                g.FillRectangle(sh, 0, 0, w, h);
+        }
+
+        private static void Blob(Graphics g, Rectangle r, Color c)
+        {
+            if (r.Width < 4 || r.Height < 4) return;
+            using (GraphicsPath p = new GraphicsPath())
+            {
+                p.AddEllipse(r);
+                using (PathGradientBrush b = new PathGradientBrush(p))
+                {
+                    b.CenterColor = c;
+                    b.SurroundColors = new Color[] { Color.FromArgb(0, c) };
+                    b.FocusScales = new PointF(0.02f, 0.02f);
+                    g.FillPath(b, p);
+                }
+            }
+        }
+
+        /// <summary>Cartao de vidro: preenchimento translucido, fio de luz na borda e brilho no canto.</summary>
+        public static void GlassCard(Graphics g, Rectangle r, int radius, int alpha)
+        {
+            Shadow(g, new Rectangle(r.X, r.Y + 6, r.Width, r.Height), radius, 14, 46);
+            using (GraphicsPath p = Round(r, radius))
+            {
+                using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(r.X, r.Y, r.Width, Math.Max(2, r.Height)), Color.FromArgb(alpha, 255, 255, 255), Color.FromArgb(Math.Max(8, (int)(alpha * 0.45f)), 255, 255, 255), 90f))
+                    g.FillPath(b, p);
+                Region old = g.Clip;
+                g.SetClip(p, CombineMode.Intersect);
+                using (GraphicsPath hp = new GraphicsPath())
+                {
+                    hp.AddEllipse(new Rectangle(r.X - r.Width / 2, r.Y - r.Height / 2, r.Width * 3 / 2, r.Height * 3 / 2));
+                    using (PathGradientBrush hb = new PathGradientBrush(hp))
+                    {
+                        hb.CenterColor = Color.FromArgb(56, 255, 255, 255);
+                        hb.SurroundColors = new Color[] { Color.FromArgb(0, 255, 255, 255) };
+                        g.FillPath(hb, hp);
+                    }
+                }
+                g.Clip = old;
+                old.Dispose();
+                using (LinearGradientBrush l = new LinearGradientBrush(new Rectangle(r.X, r.Y, r.Width, Math.Max(2, r.Height)), Color.FromArgb(200, 255, 255, 255), Color.FromArgb(58, 255, 255, 255), 90f))
+                using (Pen pen = new Pen(l, 1.5f)) g.DrawPath(pen, p);
+            }
+        }
+
+        public static void TextSpaced(Graphics g, string s, Font f, Color c, Rectangle r, float extra)
+        {
+            if (s == null) return;
+            if (extra <= 0.01f)
+            {
+                using (StringFormat sf0 = Align(ContentAlignment.MiddleLeft)) Text(g, s, f, c, r, sf0);
+                return;
+            }
+            using (StringFormat sf = new StringFormat(StringFormat.GenericTypographic))
+            {
+                sf.LineAlignment = StringAlignment.Center;
+                sf.Alignment = StringAlignment.Near;
+                sf.FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip;
+                using (SolidBrush b = new SolidBrush(c))
+                {
+                    float x = r.X;
+                    float y = r.Y + r.Height / 2f;
+                    float sp = g.MeasureString("n n", f, PointF.Empty, sf).Width - 2f * g.MeasureString("n", f, PointF.Empty, sf).Width;
+                    for (int i = 0; i < s.Length; i++)
+                    {
+                        string ch = s.Substring(i, 1);
+                        if (ch == " ") x += sp + extra;
+                        else
+                        {
+                            g.DrawString(ch, f, b, x, y, sf);
+                            x += g.MeasureString(ch, f, PointF.Empty, sf).Width + extra;
+                        }
+                    }
+                }
+            }
+        }
+
+        public static void IconDraw(Graphics g, Ico kind, Rectangle r, Color c, float sw)
+        {
+            if (kind == Ico.None || r.Width < 4 || r.Height < 4) return;
+            SmoothingMode old = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (Pen pen = new Pen(c, sw))
+            {
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                pen.LineJoin = LineJoin.Round;
+                float x = r.X, y = r.Y, w = r.Width, h = r.Height;
+                switch (kind)
+                {
+                    case Ico.Close:
+                        g.DrawLine(pen, x + w * 0.3f, y + h * 0.3f, x + w * 0.7f, y + h * 0.7f);
+                        g.DrawLine(pen, x + w * 0.7f, y + h * 0.3f, x + w * 0.3f, y + h * 0.7f);
+                        break;
+                    case Ico.Chevron:
+                        g.DrawLine(pen, x + w * 0.24f, y + h * 0.42f, x + w * 0.5f, y + h * 0.62f);
+                        g.DrawLine(pen, x + w * 0.5f, y + h * 0.62f, x + w * 0.76f, y + h * 0.42f);
+                        break;
+                    case Ico.Plus:
+                        g.DrawLine(pen, x + w * 0.5f, y + h * 0.22f, x + w * 0.5f, y + h * 0.78f);
+                        g.DrawLine(pen, x + w * 0.22f, y + h * 0.5f, x + w * 0.78f, y + h * 0.5f);
+                        break;
+                    case Ico.Minus:
+                        g.DrawLine(pen, x + w * 0.22f, y + h * 0.5f, x + w * 0.78f, y + h * 0.5f);
+                        break;
+                    case Ico.Monitor:
+                        {
+                            Rectangle s = new Rectangle(r.X, r.Y, r.Width, (int)(h * 0.64f));
+                            using (GraphicsPath p = Round(s, Math.Max(2, (int)(h * 0.16f)))) g.DrawPath(pen, p);
+                            g.DrawLine(pen, x + w * 0.5f, y + h * 0.64f, x + w * 0.5f, y + h * 0.86f);
+                            g.DrawLine(pen, x + w * 0.28f, y + h * 0.92f, x + w * 0.72f, y + h * 0.92f);
+                        }
+                        break;
+                    case Ico.Refresh:
+                        {
+                            Rectangle s = new Rectangle(r.X, r.Y, r.Width - (int)(w * 0.12f), (int)(h * 0.82f));
+                            using (GraphicsPath p = new GraphicsPath())
+                            {
+                                p.AddArc(s, 70f, 265f);
+                                g.DrawPath(pen, p);
+                            }
+                            float ax = x + w * 0.84f;
+                            float ay = y + h * 0.34f;
+                            using (SolidBrush b = new SolidBrush(c))
+                            {
+                                PointF[] tri = new PointF[] { new PointF(ax, ay - h * 0.18f), new PointF(ax, ay + h * 0.2f), new PointF(ax - w * 0.3f, ay + h * 0.03f) };
+                                g.FillPolygon(b, tri);
+                            }
+                        }
+                        break;
+                    case Ico.Trash:
+                        {
+                            g.DrawLine(pen, x + w * 0.18f, y + h * 0.27f, x + w * 0.82f, y + h * 0.27f);
+                            using (GraphicsPath p = new GraphicsPath())
+                            {
+                                p.AddLine(x + w * 0.36f, y + h * 0.27f, x + w * 0.4f, y + h * 0.15f);
+                                p.AddLine(x + w * 0.4f, y + h * 0.15f, x + w * 0.6f, y + h * 0.15f);
+                                p.AddLine(x + w * 0.6f, y + h * 0.15f, x + w * 0.64f, y + h * 0.27f);
+                                g.DrawPath(pen, p);
+                            }
+                            using (GraphicsPath p2 = new GraphicsPath())
+                            {
+                                p2.AddLine(x + w * 0.27f, y + h * 0.3f, x + w * 0.33f, y + h * 0.87f);
+                                p2.AddLine(x + w * 0.33f, y + h * 0.87f, x + w * 0.67f, y + h * 0.87f);
+                                p2.AddLine(x + w * 0.67f, y + h * 0.87f, x + w * 0.73f, y + h * 0.3f);
+                                g.DrawPath(pen, p2);
+                            }
+                            g.DrawLine(pen, x + w * 0.43f, y + h * 0.43f, x + w * 0.44f, y + h * 0.74f);
+                            g.DrawLine(pen, x + w * 0.57f, y + h * 0.43f, x + w * 0.56f, y + h * 0.74f);
+                        }
+                        break;
+                    case Ico.Pencil:
+                        {
+                            using (GraphicsPath p = new GraphicsPath())
+                            {
+                                p.AddPolygon(new PointF[] { new PointF(x + w * 0.16f, y + h * 0.84f), new PointF(x + w * 0.3f, y + h * 0.56f), new PointF(x + w * 0.66f, y + h * 0.16f), new PointF(x + w * 0.86f, y + h * 0.36f), new PointF(x + w * 0.44f, y + h * 0.72f) });
+                                g.DrawPath(pen, p);
+                            }
+                            g.DrawLine(pen, x + w * 0.3f, y + h * 0.56f, x + w * 0.44f, y + h * 0.72f);
+                        }
+                        break;
+                    case Ico.Save:
+                        {
+                            using (GraphicsPath p = Round(r, Math.Max(2, (int)(w * 0.18f)))) g.DrawPath(pen, p);
+                            using (GraphicsPath p2 = new GraphicsPath())
+                            {
+                                p2.AddLine(x + w * 0.32f, y + h * 0.1f, x + w * 0.32f, y + h * 0.38f);
+                                p2.AddLine(x + w * 0.32f, y + h * 0.38f, x + w * 0.68f, y + h * 0.38f);
+                                p2.AddLine(x + w * 0.68f, y + h * 0.38f, x + w * 0.68f, y + h * 0.1f);
+                                g.DrawPath(pen, p2);
+                            }
+                            using (GraphicsPath p3 = Round(new Rectangle(r.X + (int)(w * 0.28f), r.Y + (int)(h * 0.6f), (int)(w * 0.44f), (int)(h * 0.3f)), 2)) g.DrawPath(pen, p3);
+                        }
+                        break;
+                }
+            }
+            g.SmoothingMode = old;
+        }
+
         public static void Text(Graphics g, string s, Font f, Color c, Rectangle r, StringFormat sf)
         {
             using (SolidBrush b = new SolidBrush(c)) g.DrawString(s, f, b, r, sf);
@@ -257,16 +487,29 @@ namespace SnoopWinZones
     {
         public bool Accent;
         public bool Ghost;
+        public Draw.Ico Icon = Draw.Ico.None;
         private bool _hover, _down;
+
+        public Image Backing;
+
+        /// <summary>Desenha o painel de fundo da janela (imagem estatica) atras do controle.</summary>
+        private void PaintBacking(Graphics g)
+        {
+            if (Backing != null) g.DrawImage(Backing, new Rectangle(-Left, -Top, Backing.Width, Backing.Height));
+            else using (SolidBrush b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, 0, Width, Height);
+        }
 
         public SNButton()
         {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Opaque, true);
+            BackColor = Brand.Bg;
             Cursor = Cursors.Hand;
-            Font = new Font("Segoe UI Semibold", 9.5f);
+            Font = new Font("Segoe UI Semibold", 10f);
             ForeColor = Brand.Text;
-            Height = 38;
+            Height = 44;
         }
+
+        private int radi(Rectangle r) { return Math.Max(16, (int)(Height * 0.6f)); }
 
         protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
         protected override void OnMouseLeave(EventArgs e) { _hover = false; _down = false; Invalidate(); base.OnMouseLeave(e); }
@@ -277,22 +520,25 @@ namespace SnoopWinZones
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            PaintBacking(g);
             Rectangle r = new Rectangle(0, 1, Width - 1, Height - 3);
-            int rad = 12;
+            int rad = Math.Max(10, (int)(Height * 0.32f));
             Color text = ForeColor;
             if (Accent)
             {
-                Color c1 = _down ? Color.FromArgb(116, 36, 224) : (_hover ? Color.FromArgb(164, 88, 255) : Color.FromArgb(142, 56, 255));
-                Color c2 = _down ? Color.FromArgb(74, 18, 164) : (_hover ? Color.FromArgb(120, 48, 236) : Color.FromArgb(98, 24, 202));
-                Draw.Shadow(g, r, rad, 10, 210);
+                Color c1 = _down ? Color.FromArgb(140, 52, 236) : (_hover ? Color.FromArgb(186, 108, 255) : Color.FromArgb(168, 88, 252));
+                Color c2 = _down ? Color.FromArgb(88, 24, 186) : (_hover ? Color.FromArgb(140, 58, 246) : Color.FromArgb(116, 38, 226));
+                using (GraphicsPath gp = Draw.Round(new Rectangle(r.X, r.Y + 2, r.Width, r.Height), rad))
+                using (SolidBrush gb = new SolidBrush(Color.FromArgb(90, 150, 70, 255))) g.FillPath(gb, gp);
                 using (GraphicsPath p = Draw.Round(r, rad))
                 {
                     using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(r.X, r.Y, r.Width, Math.Max(2, r.Height)), c1, c2, 90f)) g.FillPath(b, p);
-                    using (Pen pen = new Pen(Color.FromArgb(_hover ? 150 : 110, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                    using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(r.X, r.Y, r.Width, Math.Max(2, r.Height)), Color.FromArgb(190, 255, 255, 255), Color.FromArgb(40, 255, 255, 255), 90f))
+                    using (Pen pen = new Pen(lb, 1.3f)) g.DrawPath(pen, p);
                 }
-                Rectangle sheen = new Rectangle(r.X + 14, r.Y + 1, Math.Max(2, r.Width - 28), 8);
-                using (GraphicsPath sp = Draw.Round(sheen, 4))
-                using (LinearGradientBrush sb = new LinearGradientBrush(new Rectangle(sheen.X, sheen.Y, sheen.Width, 10), Color.FromArgb(_hover ? 110 : 80, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                Rectangle sheen = new Rectangle(r.X + radi(r) / 2, r.Y + 2, Math.Max(2, r.Width - radi(r)), 3);
+                using (GraphicsPath sp = Draw.Round(sheen, 2))
+                using (LinearGradientBrush sb = new LinearGradientBrush(new Rectangle(sheen.X, sheen.Y, sheen.Width, 6), Color.FromArgb(_hover ? 120 : 90, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
                     g.FillPath(sb, sp);
                 text = Color.White;
             }
@@ -300,26 +546,51 @@ namespace SnoopWinZones
             {
                 using (GraphicsPath p = Draw.Round(r, rad))
                 {
-                    using (SolidBrush b = new SolidBrush(Color.FromArgb(_down ? 40 : (_hover ? 26 : 10), 255, 255, 255))) g.FillPath(b, p);
-                    using (Pen pen = new Pen(_hover ? Color.FromArgb(110, Brand.AccentLight) : Color.FromArgb(44, 255, 255, 255), 1f)) g.DrawPath(pen, p);
+                    using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(r.X, r.Y, r.Width, Math.Max(2, r.Height)), Color.FromArgb(_down ? 44 : (_hover ? 40 : 26), 255, 255, 255), Color.FromArgb(_down ? 20 : (_hover ? 20 : 10), 255, 255, 255), 90f)) g.FillPath(b, p);
+                    using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(r.X, r.Y, r.Width, Math.Max(2, r.Height)), Color.FromArgb(_hover ? 170 : 110, 255, 255, 255), Color.FromArgb(_hover ? 70 : 34, 255, 255, 255), 90f))
+                    using (Pen pen = new Pen(lb, 1.3f)) g.DrawPath(pen, p);
                 }
             }
             else
             {
-                Draw.GlassPanel(g, r, rad, _down ? 26 : (_hover ? 34 : 18), _down ? 10 : (_hover ? 14 : 6));
+                Draw.GlassPanel(g, r, rad, _down ? 34 : (_hover ? 44 : 24), _down ? 14 : (_hover ? 20 : 9));
                 if (_hover)
                 {
                     using (GraphicsPath p = Draw.Round(r, rad))
-                    using (Pen pen = new Pen(Color.FromArgb(120, Brand.AccentLight), 1f)) g.DrawPath(pen, p);
+                    using (Pen pen = new Pen(Color.FromArgb(130, 255, 255, 255), 1.2f)) g.DrawPath(pen, p);
                 }
             }
-            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleCenter))
-                Draw.Text(g, Text, Font, Enabled ? text : Brand.Muted, new Rectangle(6, 1, Width - 12, Height - 3), sf);
+            // icone + texto centralizados juntos
+            string txt = Text == null ? "" : Text;
+            float tw = 0f;
+            using (StringFormat tsf = new StringFormat(StringFormat.GenericTypographic)) tw = g.MeasureString(txt, Font, PointF.Empty, tsf).Width;
+            int iconSize = (Icon != Draw.Ico.None) ? (int)(Font.Height * 1.15f) : 0;
+            float gap = iconSize > 0 ? Font.Height * 0.5f : 0f;
+            float total = tw + iconSize + gap;
+            float sx = (Width - total) / 2f;
+            if (sx < 6f) sx = 6f;
+            if (iconSize > 0)
+                Draw.IconDraw(g, Icon, new Rectangle((int)sx, (Height - iconSize) / 2, iconSize, iconSize), Enabled ? text : Brand.Muted, Math.Max(1.3f, iconSize / 9.5f));
+            using (StringFormat sf = new StringFormat(StringFormat.GenericTypographic))
+            {
+                sf.Alignment = StringAlignment.Near;
+                sf.LineAlignment = StringAlignment.Center;
+                sf.FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip;
+                Draw.Text(g, txt, Font, Enabled ? text : Brand.Muted, new Rectangle((int)(sx + iconSize + gap), 1, (int)tw + 4, Height - 3), sf);
+            }
         }
     }
 
     internal class SNCombo : Control
     {
+
+        public Image Backing;
+
+        private void PaintBacking(Graphics g)
+        {
+            if (Backing != null) g.DrawImage(Backing, new Rectangle(-Left, -Top, Backing.Width, Backing.Height));
+            else using (SolidBrush b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, 0, Width, Height);
+        }
         private readonly List<string> _items = new List<string>();
         private int _index = -1;
         private bool _hover;
@@ -328,7 +599,8 @@ namespace SnoopWinZones
 
         public SNCombo()
         {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Opaque, true);
+            BackColor = Brand.Bg;
             Cursor = Cursors.Hand;
             Font = new Font("Segoe UI", 9.5f);
             ForeColor = Brand.Text;
@@ -408,22 +680,29 @@ namespace SnoopWinZones
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            PaintBacking(g);
             Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
-            Draw.GlassField(g, r, 11, _hover, false);
+            int rad = Math.Max(10, (int)(Height * 0.34f));
+            Draw.GlassField(g, r, rad, _hover, false);
             string txt = SelectedItem == null ? "" : SelectedItem;
+            int pad = Math.Max(14, (int)(Height * 0.34f));
             using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                Draw.Text(g, txt, Font, Brand.Text, new Rectangle(12, 0, Width - 40, Height), sf);
-            Point c = new Point(Width - 18, Height / 2);
-            using (Pen p = new Pen(Brand.Muted, 1.6f))
-            {
-                g.DrawLine(p, c.X - 4, c.Y - 2, c.X, c.Y + 2);
-                g.DrawLine(p, c.X, c.Y + 2, c.X + 4, c.Y - 2);
-            }
+                Draw.Text(g, txt, Font, Brand.Text, new Rectangle(pad, 0, Width - pad - 34, Height), sf);
+            int ics = Math.Max(12, (int)(Height * 0.36f));
+            Draw.IconDraw(g, Draw.Ico.Chevron, new Rectangle(Width - pad - ics + 2, (Height - ics) / 2, ics, ics), Color.FromArgb(226, 236, 232, 248), Math.Max(1.4f, ics / 8f));
         }
     }
 
     internal class SNNum : Control
     {
+
+        public Image Backing;
+
+        private void PaintBacking(Graphics g)
+        {
+            if (Backing != null) g.DrawImage(Backing, new Rectangle(-Left, -Top, Backing.Width, Backing.Height));
+            else using (SolidBrush b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, 0, Width, Height);
+        }
         private int _value = 3;
         private int _min = 1, _max = 99;
         private bool _hover, _plusHover, _minusHover;
@@ -431,7 +710,8 @@ namespace SnoopWinZones
 
         public SNNum()
         {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Opaque, true);
+            BackColor = Brand.Bg;
             Font = new Font("Segoe UI", 10f);
             Height = 36;
             Width = 92;
@@ -455,8 +735,9 @@ namespace SnoopWinZones
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            bool plus = e.X > Width - 30;
-            bool minus = e.X < 30;
+            int side = Math.Max(32, (int)(Height * 0.82f));
+            bool plus = e.X > Width - side;
+            bool minus = e.X < side;
             if (plus != _plusHover || minus != _minusHover) { _plusHover = plus; _minusHover = minus; Invalidate(); }
             Cursor = (plus || minus) ? Cursors.Hand : Cursors.Default;
             base.OnMouseMove(e);
@@ -467,8 +748,9 @@ namespace SnoopWinZones
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            if (e.X > Width - 30) Value = _value + 1;
-            else if (e.X < 30) Value = _value - 1;
+            int side = Math.Max(32, (int)(Height * 0.82f));
+            if (e.X > Width - side) Value = _value + 1;
+            else if (e.X < side) Value = _value - 1;
             base.OnMouseDown(e);
         }
 
@@ -479,26 +761,38 @@ namespace SnoopWinZones
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
-            Draw.GlassField(g, r, 11, _hover, false);
+            int rad = Math.Max(10, (int)(Height * 0.34f));
+            PaintBacking(g);
+            Draw.GlassField(g, r, rad, _hover, false);
+            int side = Math.Max(32, (int)(Height * 0.82f));
+            int ics = Math.Max(12, (int)(Height * 0.3f));
+            if (_minusHover) Draw.FillRound(g, new Rectangle(3, (Height - side) / 2, side, side), side / 2, Color.FromArgb(38, 255, 255, 255));
+            if (_plusHover) Draw.FillRound(g, new Rectangle(Width - side - 3, (Height - side) / 2, side, side), side / 2, Color.FromArgb(38, 255, 255, 255));
+            Draw.IconDraw(g, Draw.Ico.Minus, new Rectangle(3 + (side - ics) / 2, (Height - ics) / 2, ics, ics), _minusHover ? Color.White : Color.FromArgb(224, 232, 226, 246), Math.Max(1.5f, ics / 8f));
+            Draw.IconDraw(g, Draw.Ico.Plus, new Rectangle(Width - side - 3 + (side - ics) / 2, (Height - ics) / 2, ics, ics), _plusHover ? Color.White : Color.FromArgb(224, 232, 226, 246), Math.Max(1.5f, ics / 8f));
             using (StringFormat sf = Draw.Align(ContentAlignment.MiddleCenter))
-                Draw.Text(g, _value.ToString(), Font, Brand.Text, new Rectangle(30, 0, Width - 60, Height), sf);
-            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleCenter))
-            {
-                Draw.Text(g, "\u2212", Font, _minusHover ? Brand.AccentLight : Brand.Muted, new Rectangle(0, 0, 30, Height), sf);
-                Draw.Text(g, "+", Font, _plusHover ? Brand.AccentLight : Brand.Muted, new Rectangle(Width - 30, 0, 30, Height), sf);
-            }
+                Draw.Text(g, _value.ToString(), Font, Brand.Text, new Rectangle(side, 0, Width - side * 2, Height), sf);
         }
     }
 
     internal class SNCheck : Control
     {
+
+        public Image Backing;
+
+        private void PaintBacking(Graphics g)
+        {
+            if (Backing != null) g.DrawImage(Backing, new Rectangle(-Left, -Top, Backing.Width, Backing.Height));
+            else using (SolidBrush b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, 0, Width, Height);
+        }
         private bool _checked;
         private bool _hover;
         public event EventHandler CheckedChanged;
 
         public SNCheck()
         {
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Opaque, true);
+            BackColor = Brand.Bg;
             Cursor = Cursors.Hand;
             Font = new Font("Segoe UI", 9.5f);
             Height = 26;
@@ -519,17 +813,18 @@ namespace SnoopWinZones
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            int w = 42, h = 22;
-            Rectangle track = new Rectangle(0, (Height - h) / 2, w, h);
+            PaintBacking(g);
+            int w = Math.Min(Width, 56), h = Math.Min(Height, 30);
+            Rectangle track = new Rectangle((Width - w) / 2, (Height - h) / 2, w, h);
             int knob = h - 6;
             int kx = _checked ? track.Right - knob - 3 : track.X + 3;
             if (_checked)
             {
                 Draw.Shadow(g, track, h / 2, 6, 150);
                 using (GraphicsPath p = Draw.Round(track, h / 2))
-                using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(track.X, track.Y, track.Width, h), _hover ? Color.FromArgb(166, 90, 255) : Color.FromArgb(142, 56, 255), _hover ? Color.FromArgb(110, 40, 226) : Color.FromArgb(92, 20, 196), 90f))
+                using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(track.X, track.Y, track.Width, h), _hover ? Color.FromArgb(178, 104, 255) : Color.FromArgb(160, 80, 252), _hover ? Color.FromArgb(120, 44, 236) : Color.FromArgb(104, 30, 214), 90f))
                     g.FillPath(b, p);
-                using (Pen pen = new Pen(Color.FromArgb(120, 255, 255, 255), 1f))
+                using (Pen pen = new Pen(Color.FromArgb(150, 255, 255, 255), 1.1f))
                 using (GraphicsPath p = Draw.Round(track, h / 2)) g.DrawPath(pen, p);
             }
             else
@@ -2291,8 +2586,8 @@ namespace SnoopWinZones
     }
     internal class ConfigForm : Form
     {
-        private const int W = 720;
-        private const int H = 752;
+        private const int DW = 1000;
+        private const int DH = 1070;
 
         private readonly List<Mon> _mons;
         private readonly Config _cfg;
@@ -2311,27 +2606,37 @@ namespace SnoopWinZones
         private readonly Panel _preview;
         private readonly List<Mon> _items = new List<Mon>();
         private string _status = "";
-        private Bitmap _frost;
+        private float _sc = 1f;
+        private int W = DW;
+        private int H = DH;
+        private Bitmap _static;
+
+        private static readonly string[] Types = { "prioritygrid", "grid", "cols", "rows", "focus", "mainleft", "mainright", "canvas" };
 
         public static Rectangle CenteredRect()
         {
             Screen s = Screen.FromPoint(Cursor.Position);
             Rectangle wa = s.WorkingArea;
-            return new Rectangle(wa.X + (wa.Width - W) / 2, wa.Y + (wa.Height - H) / 2, W, H);
+            // janela compacta: no maximo 720x770, como era antes
+            float sc = Math.Min(0.72f, Math.Min((wa.Width - 40f) / DW, (wa.Height - 30f) / DH));
+            int w = (int)Math.Round(DW * sc), h = (int)Math.Round(DH * sc);
+            return new Rectangle(wa.X + (wa.Width - w) / 2, wa.Y + (wa.Height - h) / 2, w, h);
         }
 
         public void SetFrost(Bitmap shot)
         {
-            _frost = shot;
-            Invalidate();
+            BuildStatic();
             if (_preview != null) _preview.Invalidate();
         }
 
-        private static readonly string[] Types = { "prioritygrid", "grid", "cols", "rows", "focus", "mainleft", "mainright", "canvas" };
+        private Rectangle R(int x, int y, int w, int h)
+        {
+            return new Rectangle((int)Math.Round(x * _sc), (int)Math.Round(y * _sc), (int)Math.Round(w * _sc), (int)Math.Round(h * _sc));
+        }
 
-        private static readonly Rectangle CardA = new Rectangle(16, 104, W - 32, 148);
-        private static readonly Rectangle CardB = new Rectangle(16, 264, W - 32, 252);
-        private static readonly Rectangle CardC = new Rectangle(16, 528, W - 32, 136);
+        private int S(int v) { return (int)Math.Round(v * _sc); }
+
+        private Font F(float size, FontStyle st) { return new Font("Segoe UI", Math.Max(6f, size * _sc), st); }
 
         public ConfigForm(List<Mon> mons, Config cfg, Func<Mon, bool> editZones, Action checkUpdates, Action reopen)
         {
@@ -2341,63 +2646,74 @@ namespace SnoopWinZones
             _editZones = editZones;
             _checkUpdates = checkUpdates;
 
+            Rectangle r0 = CenteredRect();
+            W = r0.Width;
+            H = r0.Height;
+            _sc = W / (float)DW;
+
             Text = Brand.Name;
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             ClientSize = new Size(W, H);
-            Bounds = CenteredRect();
+            Bounds = r0;
             BackColor = Brand.Bg;
             ForeColor = Brand.Text;
-            Font = new Font("Segoe UI", 9f);
+            Font = new Font("Segoe UI", Math.Max(8f, 12f * _sc));
             DoubleBuffered = true;
             KeyPreview = true;
             ShowInTaskbar = true;
             Icon = Brand.AppIcon();
-            try { Region = new Region(Draw.Round(new Rectangle(0, 0, W, H), 22)); } catch { }
+            try { Region = new Region(Draw.Round(new Rectangle(0, 0, W, H), S(28))); } catch { }
 
             SNButton close = new SNButton();
-            close.Text = "\u2715";
             close.Ghost = true;
-            close.Bounds = new Rectangle(W - 56, 30, 32, 32);
+            close.Icon = Draw.Ico.Close;
+            close.Bounds = R(916, 46, 53, 60);
             close.Click += new EventHandler(delegate(object s, EventArgs e) { Close(); });
 
             _cmbMon = new SNCombo();
-            _cmbMon.Bounds = new Rectangle(110, 138, 290, 36);
+            _cmbMon.Font = F(14f, FontStyle.Regular);
+            _cmbMon.Bounds = R(157, 201, 412, 53);
             foreach (Mon m in mons)
             {
                 _items.Add(m);
-                _cmbMon.Items.Add(Lang.F("m.monitor", _items.Count) + "   \u00b7   " + m.Bounds.Width + " x " + m.Bounds.Height + (m.Primary ? "  (" + Lang.T("principal") + ")" : ""));
+                _cmbMon.Items.Add(Lang.F("m.monitor", _items.Count) + "   \u00b7   " + m.Bounds.Width + " x " + m.Bounds.Height + (m.Primary ? "  \u2605" : ""));
             }
             if (_cmbMon.Items.Count > 0) _cmbMon.SelectedIndex = 0;
 
             _cmbType = new SNCombo();
-            _cmbType.Bounds = new Rectangle(490, 138, 182, 36);
+            _cmbType.Font = F(15.5f, FontStyle.Regular);
+            _cmbType.Bounds = R(684, 201, 264, 53);
             foreach (string s in Lang.TypeNames()) _cmbType.Items.Add(s);
 
             _numN = new SNNum();
-            _numN.Bounds = new Rectangle(94, 186, 92, 36);
+            _numN.Font = F(15.5f, FontStyle.Regular);
+            _numN.Bounds = R(138, 265, 152, 53);
             _numN.Minimum = 1; _numN.Maximum = 16; _numN.Value = 3;
 
             _numGap = new SNNum();
-            _numGap.Bounds = new Rectangle(262, 186, 92, 36);
+            _numGap.Font = F(15.5f, FontStyle.Regular);
+            _numGap.Bounds = R(404, 265, 132, 53);
             _numGap.Minimum = 0; _numGap.Maximum = 80; _numGap.Value = 16;
 
             _numMargin = new SNNum();
-            _numMargin.Bounds = new Rectangle(430, 186, 92, 36);
+            _numMargin.Font = F(15.5f, FontStyle.Regular);
+            _numMargin.Bounds = R(625, 265, 134, 53);
             _numMargin.Minimum = 0; _numMargin.Maximum = 80; _numMargin.Value = 0;
 
             _preview = new Panel();
-            _preview.Bounds = new Rectangle(32, 296, W - 64, 204);
+            _preview.Bounds = R(40, 418, 924, 233);
             _preview.BackColor = Color.FromArgb(15, 12, 23);
             _preview.Paint += new PaintEventHandler(Preview_Paint);
             _preview.Resize += new EventHandler(delegate(object s, EventArgs e)
             {
-                try { _preview.Region = new Region(Draw.Round(new Rectangle(0, 0, _preview.Width, _preview.Height), 16)); }
+                try { _preview.Region = new Region(Draw.Round(new Rectangle(0, 0, _preview.Width, _preview.Height), S(22))); }
                 catch { }
             });
 
             _cmbLang = new SNCombo();
-            _cmbLang.Bounds = new Rectangle(452, 26, 172, 36);
+            _cmbLang.Font = F(15.5f, FontStyle.Regular);
+            _cmbLang.Bounds = R(633, 46, 249, 60);
             foreach (string n in Lang.Names) _cmbLang.Items.Add(n);
             _cmbLang.SelectedIndex = Math.Max(0, Array.IndexOf(Lang.Codes, Lang.Current));
             _cmbLang.SelectedIndexChanged += new EventHandler(delegate(object s, EventArgs e)
@@ -2411,51 +2727,59 @@ namespace SnoopWinZones
             });
 
             _chkMemory = new SNCheck();
-            _chkMemory.Bounds = new Rectangle(32, 554, 42, 22);
+            _chkMemory.Bounds = R(54, 762, 60, 32);
             _chkMemory.Checked = cfg.RememberPositions;
             _chkMemory.CheckedChanged += new EventHandler(delegate(object s, EventArgs e)
             {
                 _cfg.RememberPositions = _chkMemory.Checked;
                 _cfg.Save();
                 _status = Lang.T(_chkMemory.Checked ? "s.rememberon" : "s.rememberoff");
-                Invalidate();
+                BuildStatic();
             });
 
             _chkDrag = new SNCheck();
-            _chkDrag.Bounds = new Rectangle(32, 586, 42, 22);
+            _chkDrag.Bounds = R(54, 806, 60, 32);
             _chkDrag.Checked = cfg.SnapOnDrag;
             _chkDrag.CheckedChanged += new EventHandler(delegate(object s, EventArgs e)
             {
                 _cfg.SnapOnDrag = _chkDrag.Checked;
                 _cfg.Save();
                 _status = Lang.T(_chkDrag.Checked ? "s.dragsnapon" : "s.dragsnapoff");
-                Invalidate();
+                BuildStatic();
             });
 
             SNButton update = new SNButton();
             update.Text = Lang.T("checkupd");
-            update.Bounds = new Rectangle(330, 554, 180, 34);
+            update.Ghost = true;
+            update.Icon = Draw.Ico.Refresh;
+            update.Font = F(15f, FontStyle.Regular);
+            update.Bounds = R(473, 750, 252, 66);
             update.Click += new EventHandler(delegate(object s, EventArgs e)
             {
                 _status = Lang.T("s.checking");
-                Invalidate();
+                BuildStatic();
                 if (_checkUpdates != null) _checkUpdates();
             });
 
             SNButton forget = new SNButton();
             forget.Text = Lang.T("forget");
             forget.Ghost = true;
-            forget.Bounds = new Rectangle(518, 554, 168, 34);
+            forget.Icon = Draw.Ico.Trash;
+            forget.Font = F(15f, FontStyle.Regular);
+            forget.Bounds = R(740, 750, 217, 66);
             forget.Click += new EventHandler(delegate(object s, EventArgs e)
             {
                 _cfg.ForgetAllPositions();
                 _status = Lang.T("s.forgot");
-                Invalidate();
+                BuildStatic();
             });
 
             SNButton edit = new SNButton();
             edit.Text = Lang.T("editzones");
-            edit.Bounds = new Rectangle(32, 676, 150, 38);
+            edit.Ghost = true;
+            edit.Icon = Draw.Ico.Pencil;
+            edit.Font = F(15f, FontStyle.Regular);
+            edit.Bounds = R(36, 944, 234, 60);
             edit.Click += new EventHandler(delegate(object s, EventArgs e)
             {
                 Mon m = SelectedMon();
@@ -2464,19 +2788,23 @@ namespace SnoopWinZones
                 LoadSelected();
                 _status = Lang.F("s.saved", m.Device);
                 _preview.Invalidate();
-                Invalidate();
+                BuildStatic();
             });
 
             SNButton save = new SNButton();
             save.Text = Lang.T("save");
             save.Accent = true;
-            save.Bounds = new Rectangle(438, 676, 110, 38);
+            save.Icon = Draw.Ico.Save;
+            save.Font = F(15f, FontStyle.Regular);
+            save.Bounds = R(587, 944, 194, 60);
             save.Click += new EventHandler(Save_Click);
 
             SNButton closeBtn = new SNButton();
             closeBtn.Text = Lang.T("close");
             closeBtn.Ghost = true;
-            closeBtn.Bounds = new Rectangle(556, 676, 116, 38);
+            closeBtn.Icon = Draw.Ico.Close;
+            closeBtn.Font = F(15f, FontStyle.Regular);
+            closeBtn.Bounds = R(793, 944, 184, 60);
             closeBtn.Click += new EventHandler(delegate(object s, EventArgs e) { Close(); });
 
             Controls.Add(close);
@@ -2489,7 +2817,6 @@ namespace SnoopWinZones
             Controls.Add(_preview);
             Controls.Add(_chkMemory);
             Controls.Add(_chkDrag);
-            Controls.Add(_cmbLang);
             Controls.Add(update);
             Controls.Add(forget);
             Controls.Add(edit);
@@ -2509,6 +2836,7 @@ namespace SnoopWinZones
             });
 
             LoadSelected();
+            BuildStatic();
         }
 
         protected override void WndProc(ref Message m)
@@ -2519,7 +2847,7 @@ namespace SnoopWinZones
                 if ((int)m.Result == 1)
                 {
                     Point p = PointToClient(new Point(Cursor.Position.X, Cursor.Position.Y));
-                    if (p.Y < 96) m.Result = (IntPtr)2;
+                    if (p.Y < S(150)) m.Result = (IntPtr)2;
                 }
                 return;
             }
@@ -2569,59 +2897,75 @@ namespace SnoopWinZones
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Color.FromArgb(15, 12, 23));
-            if (_frost != null && _frost.Width > 0 && _frost.Height > 0)
+            int pw = _preview.Width, ph = _preview.Height;
+            if (pw < 8 || ph < 8) return;
+            float dw = pw / _sc, dh = ph / _sc;
+            using (SolidBrush bg = new SolidBrush(Brand.Bg)) g.FillRectangle(bg, 0, 0, pw, ph);
+            if (_static != null) g.DrawImage(_static, new Rectangle(-_preview.Left, -_preview.Top, W, H));
+            using (GraphicsPath p = Draw.Round(new Rectangle(0, 0, pw - 1, ph - 1), S(22)))
             {
-                Rectangle pf = new Rectangle(_preview.Left, _preview.Top, _preview.Width, _preview.Height);
-                Rectangle srcR = new Rectangle(
-                    (int)((long)pf.X * _frost.Width / W), (int)((long)pf.Y * _frost.Height / H),
-                    Math.Max(1, (int)((long)pf.Width * _frost.Width / W)), Math.Max(1, (int)((long)pf.Height * _frost.Height / H)));
-                InterpolationMode old = g.InterpolationMode;
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.DrawImage(_frost, new Rectangle(0, 0, _preview.Width, _preview.Height), srcR.X, srcR.Y, srcR.Width, srcR.Height, GraphicsUnit.Pixel);
-                g.InterpolationMode = old;
+                using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(0, 0, pw, ph + 1), Color.FromArgb(42, 255, 255, 255), Color.FromArgb(14, 255, 255, 255), 90f)) g.FillPath(b, p);
+                using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(0, 0, pw, ph + 1), Color.FromArgb(120, 255, 255, 255), Color.FromArgb(30, 255, 255, 255), 90f))
+                using (Pen pen = new Pen(lb, 1.3f)) g.DrawPath(pen, p);
             }
-            using (LinearGradientBrush tb = new LinearGradientBrush(new Rectangle(0, 0, _preview.Width, _preview.Height + 1), Color.FromArgb(150, 14, 11, 24), Color.FromArgb(196, 10, 8, 18), 90f))
-                g.FillRectangle(tb, 0, 0, _preview.Width, _preview.Height);
+            if (Math.Abs(_sc - 1f) > 0.002f) g.ScaleTransform(_sc, _sc);
             Mon m = SelectedMon();
             if (m == null) return;
             ZoneSet z = Current();
-            Rectangle target = new Rectangle(14, 14, _preview.Width - 28, _preview.Height - 28);
-            float sc = Math.Min((float)target.Width / m.Bounds.Width, (float)target.Height / m.Bounds.Height);
-            int w = (int)(m.Bounds.Width * sc), h = (int)(m.Bounds.Height * sc);
-            Rectangle screen = new Rectangle(target.X + (target.Width - w) / 2, target.Y + (target.Height - h) / 2, w, h);
-
-            // moldura do monitor como vidro
-            Rectangle frame = new Rectangle(screen.X - 8, screen.Y - 8, screen.Width + 16, screen.Height + 16);
-            Draw.GlassPanel(g, frame, 14, 26, 6);
-
-            List<Rectangle> zs = z.Compute(m.Bounds);
-            for (int i = 0; i < zs.Count; i++)
+            float padX = 26f, padY = 18f;
+            Rectangle avail = new Rectangle((int)padX, (int)padY, (int)(dw - padX * 2), (int)(dh - padY * 2));
+            if (avail.Width < 20 || avail.Height < 12) return;
+            float sc2 = Math.Min(avail.Width / (float)m.Bounds.Width, avail.Height / (float)m.Bounds.Height);
+            int sw = Math.Max(8, (int)(m.Bounds.Width * sc2)), sh = Math.Max(6, (int)(m.Bounds.Height * sc2));
+            Rectangle screen = new Rectangle(avail.X + (avail.Width - sw) / 2, avail.Y + (avail.Height - sh) / 2, sw, sh);
+            Rectangle plate = new Rectangle(screen.X - 12, screen.Y - 12, screen.Width + 24, screen.Height + 24);
+            using (GraphicsPath fp = Draw.Round(plate, 18))
             {
-                Rectangle r = zs[i];
-                Rectangle rr = new Rectangle(screen.X + (int)(r.X * sc), screen.Y + (int)(r.Y * sc), Math.Max(3, (int)(r.Width * sc)), Math.Max(3, (int)(r.Height * sc)));
-                using (GraphicsPath p = Draw.Round(rr, 8))
-                {
-                    using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(rr.X, rr.Y, rr.Width, Math.Max(2, rr.Height)), Color.FromArgb(120, 140, 92, 255), Color.FromArgb(64, 74, 36, 190), 90f))
-                        g.FillPath(b, p);
-                    using (Pen pen = new Pen(Color.FromArgb(150, Brand.Cyan), 1.2f)) g.DrawPath(pen, p);
-                }
-                Rectangle sheen = new Rectangle(rr.X + 4, rr.Y + 1, Math.Max(2, rr.Width - 8), 6);
-                using (GraphicsPath sp = Draw.Round(sheen, 3))
-                using (LinearGradientBrush sb = new LinearGradientBrush(new Rectangle(sheen.X, sheen.Y, sheen.Width, 8), Color.FromArgb(90, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                using (LinearGradientBrush fb = new LinearGradientBrush(new Rectangle(plate.X, plate.Y, plate.Width, Math.Max(2, plate.Height)), Color.FromArgb(110, 20, 16, 48), Color.FromArgb(64, 12, 9, 30), 90f))
+                    g.FillPath(fb, fp);
+                using (LinearGradientBrush lb2 = new LinearGradientBrush(new Rectangle(plate.X, plate.Y, plate.Width, Math.Max(2, plate.Height)), Color.FromArgb(80, 255, 255, 255), Color.FromArgb(24, 255, 255, 255), 90f))
+                using (Pen pen = new Pen(lb2, 1.1f)) g.DrawPath(pen, fp);
+            }
+            using (GraphicsPath sp = Draw.Round(screen, 12))
+            {
+                using (LinearGradientBrush sb = new LinearGradientBrush(new Rectangle(screen.X, screen.Y, screen.Width, Math.Max(2, screen.Height)), Color.FromArgb(200, 26, 20, 62), Color.FromArgb(220, 14, 11, 36), 90f))
                     g.FillPath(sb, sp);
-                int d = 22;
-                Rectangle chip = new Rectangle(rr.X + 6, rr.Y + 6, d, d);
-                using (GraphicsPath cp = new GraphicsPath())
+            }
+            List<Rectangle> zs = z.Compute(m.Bounds);
+            using (Font f2 = new Font("Segoe UI Semibold", 15f))
+            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleCenter))
+            {
+                for (int i = 0; i < zs.Count; i++)
                 {
-                    cp.AddEllipse(chip);
-                    using (LinearGradientBrush cb = new LinearGradientBrush(new Rectangle(chip.X, chip.Y, d, d + 1), Color.FromArgb(236, Brand.AccentLight), Color.FromArgb(236, Brand.Accent), 90f))
-                        g.FillPath(cb, cp);
-                    using (Pen pen = new Pen(Color.FromArgb(140, 255, 255, 255), 1f)) g.DrawPath(pen, cp);
-                }
-                using (StringFormat sf = Draw.Align(ContentAlignment.MiddleCenter))
-                using (Font f2 = new Font("Segoe UI Semibold", 8.5f))
+                    Rectangle r = zs[i];
+                    Rectangle rr = new Rectangle(screen.X + (int)(r.X * sc2), screen.Y + (int)(r.Y * sc2), Math.Max(3, (int)(r.Width * sc2)), Math.Max(3, (int)(r.Height * sc2)));
+                    rr.Inflate(-9, -9);
+                    if (rr.Width < 8 || rr.Height < 8) continue;
+                    using (GraphicsPath p = Draw.Round(rr, 16))
+                    {
+                        using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(rr.X, rr.Y, rr.Width, Math.Max(2, rr.Height)), Color.FromArgb(198, 150, 126, 255), Color.FromArgb(182, 96, 62, 226), 62f))
+                            g.FillPath(b, p);
+                        using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(rr.X, rr.Y, rr.Width, Math.Max(2, rr.Height)), Color.FromArgb(240, 232, 236, 255), Color.FromArgb(96, 150, 205, 255), 90f))
+                        using (Pen pen = new Pen(lb, 1.8f)) g.DrawPath(pen, p);
+                    }
+                    if (rr.Height > 30)
+                    {
+                        Rectangle sheen = new Rectangle(rr.X + 6, rr.Y + 2, Math.Max(2, rr.Width - 12), 5);
+                        using (GraphicsPath sp2 = Draw.Round(sheen, 3))
+                        using (LinearGradientBrush sb2 = new LinearGradientBrush(new Rectangle(sheen.X, sheen.Y, sheen.Width, 10), Color.FromArgb(96, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90f))
+                            g.FillPath(sb2, sp2);
+                    }
+                    int d = 36;
+                    Rectangle chip = new Rectangle(rr.X + 14, rr.Y + 14, d, d);
+                    if (chip.Right > rr.Right - 6 || chip.Bottom > rr.Bottom - 6) chip = new Rectangle(rr.X + 6, rr.Y + 6, Math.Max(20, d - 10), Math.Max(20, d - 10));
+                    using (GraphicsPath cp = new GraphicsPath())
+                    {
+                        cp.AddEllipse(chip);
+                        using (SolidBrush cb = new SolidBrush(Color.FromArgb(96, 255, 255, 255))) g.FillPath(cb, cp);
+                        using (Pen pen = new Pen(Color.FromArgb(210, 255, 255, 255), 1.5f)) g.DrawPath(pen, cp);
+                    }
                     Draw.Text(g, (i + 1).ToString(), f2, Color.White, chip, sf);
+                }
             }
         }
 
@@ -2644,88 +2988,131 @@ namespace SnoopWinZones
             _cfg.Set(m.Device, nz);
             _status = Lang.F("s.saved", m.Device);
             _preview.Invalidate();
-            Invalidate();
+            BuildStatic();
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            // fundo: papel de parede borrado (vidro fosco) + tinta violeta
-            Rectangle all = new Rectangle(0, 0, W, H);
-            Draw.DrawFrost(g, _frost, all, Brand.FrostTop, Brand.FrostTint);
-            using (LinearGradientBrush glow = new LinearGradientBrush(new Rectangle(0, 0, W, 300), Color.FromArgb(96, Brand.Accent), Color.FromArgb(0, Brand.Accent), 90f))
-                g.FillRectangle(glow, 0, 0, W, 300);
-            using (LinearGradientBrush glow2 = new LinearGradientBrush(new Rectangle(0, H - 220, W, 220), Color.FromArgb(0, Brand.Cyan), Color.FromArgb(40, Brand.Cyan), 90f))
-                g.FillRectangle(glow2, 0, H - 220, W, 220);
-            // fio de luz na borda superior da janela
-            using (LinearGradientBrush top = new LinearGradientBrush(new Rectangle(24, 0, W - 48, 2), Color.FromArgb(120, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 0f))
-                g.FillRectangle(top, new Rectangle(24, 1, W - 48, 2));
-
-            Image logo = Brand.Logo();
-            Rectangle lr = new Rectangle(24, 22, 58, 58);
-            if (logo != null)
-            {
-                using (GraphicsPath p = Draw.Round(lr, 14))
-                {
-                    g.SetClip(p);
-                    g.DrawImage(logo, lr);
-                    g.ResetClip();
-                }
-                Draw.StrokeRound(g, lr, 14, Color.FromArgb(110, Brand.AccentLight));
-            }
-
-            using (Font ft = new Font("Segoe UI Semibold", 16f))
-            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-            {
-                int wSnoop = (int)g.MeasureString("Snoop ", ft).Width - 4;
-                Draw.Text(g, "Snoop ", ft, Brand.Text, new Rectangle(96, 20, wSnoop + 6, 32), sf);
-                Draw.Text(g, "WinZones", ft, Brand.AccentLight, new Rectangle(96 + wSnoop, 20, 240, 32), sf);
-            }
-            using (Font fs = new Font("Segoe UI", 8.5f))
-            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                Draw.Text(g, "Snoop App's  \u00b7  " + Lang.T("title") + "  \u00b7  v" + Brand.Version, fs, Brand.Muted, new Rectangle(96, 50, 520, 20), sf);
-
-            Card(g, CardA, Lang.T("c.layout"));
-            Card(g, CardB, Lang.T("c.preview"));
-            Card(g, CardC, Lang.T("c.options"));
-
-            using (Font fl = new Font("Segoe UI", 8.5f))
-            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-            {
-                Draw.Text(g, Lang.T("monitor"), fl, Brand.Muted, new Rectangle(32, 146, 80, 20), sf);
-                Draw.Text(g, Lang.T("layout"), fl, Brand.Muted, new Rectangle(424, 146, 60, 20), sf);
-                Draw.Text(g, Lang.T("zones"), fl, Brand.Muted, new Rectangle(32, 194, 60, 20), sf);
-                Draw.Text(g, Lang.T("gap"), fl, Brand.Muted, new Rectangle(200, 194, 60, 20), sf);
-                Draw.Text(g, Lang.T("border"), fl, Brand.Muted, new Rectangle(368, 194, 58, 20), sf);
-                Draw.Text(g, Lang.T("remember"), fl, Brand.Text, new Rectangle(84, 559, 240, 24), sf);
-                Draw.Text(g, Lang.T("c.dragsnap"), fl, Brand.Text, new Rectangle(84, 591, 240, 24), sf);
-                Draw.Text(g, Lang.T("language"), fl, Brand.Muted, new Rectangle(378, 35, 68, 20), sf);
-            }
-
-            using (Font fs = new Font("Segoe UI", 8f))
-            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-            {
-                Draw.Text(g, Lang.F("m.remembered", _cfg.Positions.Count), fs, Brand.Muted, new Rectangle(32, 628, 290, 20), sf);
-                if (_status.Length > 0)
-                    Draw.Text(g, _status, fs, Brand.AccentLight, new Rectangle(330, 628, 358, 20), sf);
-            }
-
-
-            using (LinearGradientBrush lb = new LinearGradientBrush(new Rectangle(16, 96, W - 32, 2), Color.FromArgb(0, 255, 255, 255), Color.FromArgb(90, 255, 255, 255), 0f))
-            using (Pen p = new Pen(lb, 1f)) g.DrawLine(p, 16, 96, W - 16, 96);
         }
 
-        private void Card(Graphics g, Rectangle r, string title)
+        protected override void OnPaintBackground(PaintEventArgs e)
         {
-            Draw.GlassPanel(g, r, 18, 32, 8);
-            // marcador luminoso do titulo
-            Rectangle dot = new Rectangle(r.X + 20, r.Y + 19, 3, 12);
-            using (LinearGradientBrush b = new LinearGradientBrush(new Rectangle(dot.X, dot.Y, 3, dot.Height + 1), Brand.AccentLight, Brand.Accent, 90f))
-                g.FillRectangle(b, dot);
-            using (Font ft = new Font("Segoe UI Semibold", 7.5f))
+            if (_static == null) BuildStatic();
+            if (_static != null) e.Graphics.DrawImageUnscaled(_static, 0, 0);
+        }
+
+        /// <summary>Camada estatica (fundo, cartoes, textos) desenhada uma vez por tamanho.</summary>
+        private void BuildStatic()
+        {
+            if (_static != null) _static.Dispose();
+            _static = new Bitmap(W, H);
+            using (Graphics g = Graphics.FromImage(_static))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                Bitmap bd = Draw.Backdrop(W, H);
+                if (bd != null) g.DrawImageUnscaled(bd, 0, 0);
+                else using (SolidBrush b = new SolidBrush(Brand.Bg)) g.FillRectangle(b, 0, 0, W, H);
+                if (Math.Abs(_sc - 1f) > 0.002f) g.ScaleTransform(_sc, _sc);
+            Draw.GlassCard(g, new Rectangle(18, 16, 964, 126), 28, 56);
+
+            Image logo = Brand.Logo();
+            Rectangle lr = new Rectangle(36, 32, 92, 92);
+            if (logo != null)
+            {
+                GraphicsState st = g.Save();
+                using (GraphicsPath p = Draw.Round(lr, 24))
+                {
+                    g.SetClip(p, CombineMode.Intersect);
+                    g.DrawImage(logo, lr);
+                }
+                g.Restore(st);
+            }
+            using (GraphicsPath lp = Draw.Round(lr, 24))
+            using (Pen pen = new Pen(Color.FromArgb(180, 255, 255, 255), 1.5f)) g.DrawPath(pen, lp);
+
+            using (Font ft = new Font("Segoe UI Semibold", 32f))
+            {
+                float ws = g.MeasureString("Snoop ", ft).Width - 6;
+                using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
+                    Draw.Text(g, "Snoop ", ft, Color.White, new Rectangle(156, 40, (int)ws + 10, 46), sf);
+                Rectangle gr = new Rectangle(146 + (int)ws, 40, (int)g.MeasureString("WinZones", ft).Width + 12, 46);
+                using (LinearGradientBrush gb = new LinearGradientBrush(gr, Color.FromArgb(172, 106, 255), Color.FromArgb(112, 194, 255), 0f))
+                using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
+                    g.DrawString("WinZones", ft, gb, gr, sf);
+            }
+            using (Font fs = new Font("Segoe UI", 12.5f))
             using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                Draw.Text(g, title, ft, Color.FromArgb(226, Brand.AccentLight), new Rectangle(r.X + 30, r.Y + 12, 380, 18), sf);
+                Draw.Text(g, "Snoop App's  \u00b7  " + Lang.T("title") + "  \u00b7  v" + Brand.Version, fs, Color.FromArgb(222, 222, 214, 242), new Rectangle(158, 88, 520, 24), sf);
+
+            using (Font fs = new Font("Segoe UI", 15f))
+            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleRight))
+                Draw.Text(g, Lang.T("language"), fs, Color.FromArgb(232, 232, 226, 248), new Rectangle(400, 58, 190, 34), sf);
+
+            Card(g, new Rectangle(18, 157, 964, 192), Lang.T("c.layout"), Draw.Ico.Monitor);
+            Card(g, new Rectangle(18, 369, 964, 313), Lang.T("c.preview"), Draw.Ico.None);
+            Card(g, new Rectangle(18, 705, 964, 201), Lang.T("c.options"), Draw.Ico.None);
+
+            Lbl(g, Lang.T("monitor"), 43, 212, 106, 32);
+            Lbl(g, Lang.T("layout"), 600, 212, 76, 32);
+            Lbl(g, Lang.T("zones"), 43, 277, 88, 32);
+            Lbl(g, Lang.T("gap"), 320, 277, 82, 32);
+            Lbl(g, Lang.T("border"), 552, 277, 70, 32);
+            Lbl(g, Lang.T("remember"), 128, 762, 340, 32, 15f);
+            Lbl(g, Lang.T("c.dragsnap"), 128, 806, 340, 32, 15f);
+
+            using (Font fs = new Font("Segoe UI", 12.5f))
+            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
+            {
+                Draw.Text(g, Lang.F("m.remembered", _cfg.Positions.Count), fs, Color.FromArgb(206, 222, 216, 242), new Rectangle(43, 846, 420, 24), sf);
+                if (_status.Length > 0)
+                    Draw.Text(g, _status, fs, Color.FromArgb(240, 188, 158, 255), new Rectangle(470, 846, 480, 24), sf);
+            }
+        
+            }
+            AssignBacking(Controls, _static);
+            if (_preview != null) _preview.Invalidate();
+            Invalidate();
+        }
+
+        private static void AssignBacking(Control.ControlCollection cs, Image img)
+        {
+            foreach (Control c in cs)
+            {
+                SNButton b = c as SNButton;
+                if (b != null) { b.Backing = img; b.Invalidate(); continue; }
+                SNCombo cb = c as SNCombo;
+                if (cb != null) { cb.Backing = img; cb.Invalidate(); continue; }
+                SNNum nu = c as SNNum;
+                if (nu != null) { nu.Backing = img; nu.Invalidate(); continue; }
+                SNCheck ck = c as SNCheck;
+                if (ck != null) { ck.Backing = img; ck.Invalidate(); continue; }
+            }
+        }
+
+        private void Lbl(Graphics g, string text, int x, int y, int w, int h)
+        {
+            Lbl(g, text, x, y, w, h, 15f);
+        }
+
+        private void Lbl(Graphics g, string text, int x, int y, int w, int h, float size)
+        {
+            using (Font f = new Font("Segoe UI", size))
+            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
+                Draw.Text(g, text, f, Color.FromArgb(236, 240, 234, 252), new Rectangle(x, y, w, h), sf);
+        }
+
+        private void Card(Graphics g, Rectangle r, string title, Draw.Ico icon)
+        {
+            Draw.GlassCard(g, r, 26, 34);
+            Draw.FillRound(g, new Rectangle(r.X + 25, r.Y + 19, 6, 22), 3, Color.FromArgb(230, 186, 140, 255));
+            int tx = r.X + 50;
+            if (icon != Draw.Ico.None)
+            {
+                Draw.IconDraw(g, icon, new Rectangle(r.X + 48, r.Y + 18, 23, 23), Color.FromArgb(226, 232, 224, 252), 1.7f);
+                tx = r.X + 80;
+            }
+            using (Font ft = new Font("Segoe UI Semibold", 13f))
+                Draw.TextSpaced(g, title.ToUpperInvariant(), ft, Color.FromArgb(238, 242, 234, 254), new Rectangle(tx, r.Y + 15, 600, 30), 1.3f);
         }
     }
 
@@ -2925,40 +3312,35 @@ namespace SnoopWinZones
         private readonly SNButton _btnLater;
         private string _msg = "";
         private bool _started;
-        private Bitmap _frost;
+        private Bitmap _static;
 
         public UpdateForm()
         {
             Text = Lang.T("upd.title") + " - " + Brand.Name;
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(470, 268);
+            ClientSize = new Size(580, 342);
             BackColor = Brand.Bg;
             ForeColor = Brand.Text;
             Font = new Font("Segoe UI", 9f);
             DoubleBuffered = true;
             TopMost = true;
             ShowInTaskbar = false;
-            try { Region = new Region(Draw.Round(new Rectangle(0, 0, 470, 268), 18)); } catch { }
-            // vidro fosco: fotografa o pedaco da tela onde a janela vai aparecer
-            try
-            {
-                Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-                Rectangle area = new Rectangle(wa.X + (wa.Width - 470) / 2, wa.Y + (wa.Height - 268) / 2, 470, 268);
-                _frost = Draw.BlurShot(area, 10);
-            }
-            catch { }
+            try { Region = new Region(Draw.Round(new Rectangle(0, 0, 580, 342), 26)); } catch { }
 
             _btnLater = new SNButton();
             _btnLater.Text = Lang.T("upd.later");
             _btnLater.Ghost = true;
-            _btnLater.Bounds = new Rectangle(196, 210, 110, 38);
+            _btnLater.Font = new Font("Segoe UI", 11.5f);
+            _btnLater.Bounds = new Rectangle(36, 262, 150, 52);
             _btnLater.Click += new EventHandler(delegate(object s, EventArgs e) { Close(); });
 
             _btnGo = new SNButton();
             _btnGo.Text = Lang.T("upd.now");
             _btnGo.Accent = true;
-            _btnGo.Bounds = new Rectangle(316, 210, 134, 38);
+            _btnGo.Icon = Draw.Ico.Refresh;
+            _btnGo.Font = new Font("Segoe UI", 11.5f);
+            _btnGo.Bounds = new Rectangle(374, 262, 170, 52);
             _btnGo.Click += new EventHandler(delegate(object s, EventArgs e) { StartDownload(); });
 
             Controls.Add(_btnLater);
@@ -2968,6 +3350,7 @@ namespace SnoopWinZones
             _tick.Interval = 250;
             _tick.Tick += new EventHandler(delegate(object s, EventArgs e) { Tick(); });
             _tick.Start();
+            BuildStatic();
         }
 
         private void StartDownload()
@@ -3007,37 +3390,11 @@ namespace SnoopWinZones
             }
             base.WndProc(ref m);
         }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            Draw.DrawFrost(g, _frost, new Rectangle(0, 0, Width, Height), Brand.FrostTop, Brand.FrostTint);
-            using (LinearGradientBrush glow = new LinearGradientBrush(new Rectangle(0, 0, Width, 180), Color.FromArgb(80, Brand.Accent), Color.FromArgb(0, Brand.Accent), 90f))
-                g.FillRectangle(glow, 0, 0, Width, 180);
-            using (LinearGradientBrush top = new LinearGradientBrush(new Rectangle(18, 0, Width - 36, 2), Color.FromArgb(120, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 0f))
-                g.FillRectangle(top, new Rectangle(18, 1, Width - 36, 2));
-            Draw.GlassPanel(g, new Rectangle(12, 12, Width - 24, Height - 24), 16, 40, 12);
-            using (GraphicsPath cp = Draw.Round(new Rectangle(12, 12, Width - 24, Height - 24), 16))
-            using (LinearGradientBrush bp = new LinearGradientBrush(new Rectangle(12, 12, Width - 24, Height - 24), Color.FromArgb(112, 255, 255, 255), Color.FromArgb(26, 208, 224, 255), 90f))
-            using (Pen pen = new Pen(bp, 1.6f)) g.DrawPath(pen, cp);
-
-            Image logo = Brand.Logo();
-            Rectangle lr = new Rectangle(30, 30, 46, 46);
-            if (logo != null)
-            {
-                using (GraphicsPath p = Draw.Round(lr, 12)) { g.SetClip(p); g.DrawImage(logo, lr); g.ResetClip(); }
-                Draw.StrokeRound(g, lr, 12, Color.FromArgb(120, Brand.AccentLight));
-            }
-
-            using (Font ft = new Font("Segoe UI Semibold", 12.5f))
-            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                Draw.Text(g, Lang.T("upd.title"), ft, Brand.Text, new Rectangle(88, 28, 340, 26), sf);
-            using (Font fs = new Font("Segoe UI", 9f))
-            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                Draw.Text(g, Lang.F("upd.version", Brand.Version, Updater.Latest), fs, Brand.AccentLight, new Rectangle(88, 54, 340, 22), sf);
-
-            using (Font fs = new Font("Segoe UI", 8.5f))
+            using (Font fs = new Font("Segoe UI", 11f))
             using (StringFormat sf = new StringFormat())
             {
                 sf.Alignment = StringAlignment.Near;
@@ -3045,28 +3402,71 @@ namespace SnoopWinZones
                 sf.Trimming = StringTrimming.EllipsisWord;
                 string notes = Updater.Notes;
                 if (notes == null || notes.Length == 0) notes = Lang.T("upd.notes");
-                if (notes.Length > 240) notes = notes.Substring(0, 240) + "...";
-                Draw.Text(g, notes, fs, Brand.Muted, new Rectangle(30, 92, Width - 60, 74), sf);
+                if (notes.Length > 250) notes = notes.Substring(0, 250) + "...";
+                Draw.Text(g, notes, fs, Color.FromArgb(226, 226, 218, 244), new Rectangle(38, 128, Width - 76, 84), sf);
             }
 
             if (_started)
             {
-                Rectangle bar = new Rectangle(30, 174, Width - 60, 8);
-                Draw.FillRound(g, bar, 4, Color.FromArgb(40, 32, 58));
-                int w = (Width - 60) * Math.Max(0, Math.Min(100, Updater.Progress)) / 100;
-                if (w > 2) Draw.FillRound(g, new Rectangle(bar.X, bar.Y, w, bar.Height), 4, Brand.Accent);
-                using (Font fs = new Font("Segoe UI", 8f))
+                Rectangle bar = new Rectangle(38, 236, Width - 76, 8);
+                Draw.FillRound(g, bar, 4, Color.FromArgb(52, 255, 255, 255));
+                int w = (Width - 76) * Math.Max(0, Math.Min(100, Updater.Progress)) / 100;
+                if (w > 2) Draw.FillRound(g, new Rectangle(bar.X, bar.Y, w, bar.Height), 4, Color.FromArgb(255, 172, 108, 255));
+                using (Font fs = new Font("Segoe UI", 10f))
                 using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                    Draw.Text(g, Updater.Progress + "%", fs, Brand.Muted, new Rectangle(30, 184, 200, 18), sf);
+                    Draw.Text(g, Updater.Progress + "%", fs, Color.FromArgb(220, 226, 218, 244), new Rectangle(38, 206, 240, 22), sf);
             }
             else if (_msg.Length > 0)
             {
-                using (Font fs = new Font("Segoe UI", 8f))
+                using (Font fs = new Font("Segoe UI", 10f))
                 using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                    Draw.Text(g, _msg, fs, Brand.Red, new Rectangle(30, 176, Width - 60, 20), sf);
+                    Draw.Text(g, _msg, fs, Color.FromArgb(240, 255, 140, 160), new Rectangle(38, 208, Width - 76, 24), sf);
             }
         }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            if (_static == null) BuildStatic();
+            if (_static != null) e.Graphics.DrawImageUnscaled(_static, 0, 0);
+        }
+
+        /// <summary>Camada estatica (fundo, cartao, logo, titulo) desenhada uma vez.</summary>
+        private void BuildStatic()
+        {
+            if (_static != null) _static.Dispose();
+            _static = new Bitmap(Width, Height);
+            using (Graphics g = Graphics.FromImage(_static))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                Bitmap bd = Draw.Backdrop(Width, Height);
+                if (bd != null) g.DrawImageUnscaled(bd, 0, 0);
+                else using (SolidBrush b = new SolidBrush(Brand.Bg)) g.FillRectangle(b, 0, 0, Width, Height);
+                Draw.GlassCard(g, new Rectangle(14, 14, Width - 28, Height - 28), 24, 54);
+
+                Image logo = Brand.Logo();
+                Rectangle lr = new Rectangle(38, 36, 68, 68);
+                if (logo != null)
+                {
+                    GraphicsState st = g.Save();
+                    using (GraphicsPath gp = Draw.Round(lr, 19)) { g.SetClip(gp, CombineMode.Intersect); g.DrawImage(logo, lr); }
+                    g.Restore(st);
+                }
+                using (GraphicsPath lp = Draw.Round(lr, 19))
+                using (Pen pen = new Pen(Color.FromArgb(170, 255, 255, 255), 1.3f)) g.DrawPath(pen, lp);
+
+                using (Font ft = new Font("Segoe UI Semibold", 17f))
+                using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
+                    Draw.Text(g, Lang.T("upd.title"), ft, Color.White, new Rectangle(122, 40, 400, 30), sf);
+                using (Font fv = new Font("Segoe UI", 11.5f))
+                using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
+                    Draw.Text(g, Lang.F("upd.version", Brand.Version, Updater.Latest), fv, Color.FromArgb(240, 186, 152, 255), new Rectangle(123, 72, 400, 22), sf);
+            }
+            if (_btnLater != null) { _btnLater.Backing = _static; _btnLater.Invalidate(); }
+            if (_btnGo != null) { _btnGo.Backing = _static; _btnGo.Invalidate(); }
+            Invalidate();
+        }
     }
+
     internal class MsgWindow : NativeWindow
     {
         public event Action<int> HotKey;
@@ -3432,8 +3832,7 @@ namespace SnoopWinZones
                 _mons = Monitors.All();
                 Log("abrindo configuracao");
                 ConfigForm f = new ConfigForm(_mons, _cfg, new Func<Mon, bool>(OpenCanvasEditor), new Action(CheckUpdatesNow), new Action(ReopenAfterLanguageChange));
-                // vidro fosco: captura o que esta atras da janela antes de ela aparecer
-                try { f.SetFrost(Draw.BlurShot(f.Bounds, 14)); } catch { }
+                // o fundo agora e desenhado pelo proprio app (liquid glass), sem capturar a tela
                 _cfgForm = f;
                 f.FormClosed += new FormClosedEventHandler(delegate(object s, FormClosedEventArgs e) { if (s == _cfgForm) _cfgForm = null; });
                 // traz para a frente mesmo com outra janela em tela cheia no monitor
