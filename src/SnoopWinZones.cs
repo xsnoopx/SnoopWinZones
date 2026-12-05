@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.1";
+        public const string Version = "1.0.2";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -1077,6 +1077,7 @@ namespace SnoopWinZones
 
         public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
         public const uint EVENT_SYSTEM_MOVESIZEEND = 0x000B;
+        public const uint EVENT_SYSTEM_MOVESIZESTART = 0x000A;
 
         public delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
         public delegate bool EnumProc(IntPtr h, IntPtr l);
@@ -1102,6 +1103,18 @@ namespace SnoopWinZones
             Program.Log("  setpos ok=" + ok + " err=" + err + " zoomed=" + zoomed);
         }
 
+        // cache do nome do exe por PID: abrir o processo a cada janela a cada tick
+        // deixava a thread da UI ocupada e travava o gancho do mouse
+        private static readonly Dictionary<uint, string> _exeByPid = new Dictionary<uint, string>();
+        private static int _exeCacheTick;
+        private static int _myPid = -1;
+
+        public static void ClearExeCache()
+        {
+            try { lock (_exeByPid) { _exeByPid.Clear(); _exeCacheTick = Environment.TickCount; } }
+            catch { }
+        }
+
         public static string ExeOf(IntPtr hwnd)
         {
             try
@@ -1109,16 +1122,30 @@ namespace SnoopWinZones
                 uint pid;
                 GetWindowThreadProcessId(hwnd, out pid);
                 if (pid == 0) return "";
-                IntPtr p = OpenProcess(0x1000, false, pid);
-                if (p == IntPtr.Zero) return "";
-                try
+                string cached;
+                lock (_exeByPid)
                 {
-                    StringBuilder sb = new StringBuilder(1024);
-                    int size = sb.Capacity;
-                    if (QueryFullProcessImageName(p, 0, sb, ref size)) return Path.GetFileName(sb.ToString());
-                    return "";
+                    if (unchecked(Environment.TickCount - _exeCacheTick) > 60000) { _exeByPid.Clear(); _exeCacheTick = Environment.TickCount; }
+                    if (_exeByPid.TryGetValue(pid, out cached)) return cached;
                 }
-                finally { CloseHandle(p); }
+                string name = "";
+                IntPtr p = OpenProcess(0x1000, false, pid);
+                if (p != IntPtr.Zero)
+                {
+                    try
+                    {
+                        StringBuilder sb = new StringBuilder(1024);
+                        int size = sb.Capacity;
+                        if (QueryFullProcessImageName(p, 0, sb, ref size)) name = Path.GetFileName(sb.ToString());
+                    }
+                    finally { CloseHandle(p); }
+                }
+                lock (_exeByPid)
+                {
+                    if (_exeByPid.Count > 400) _exeByPid.Clear();
+                    _exeByPid[pid] = name;
+                }
+                return name;
             }
             catch { return ""; }
         }
@@ -1136,9 +1163,11 @@ namespace SnoopWinZones
             if (GetWindowTextLength(h) == 0) return false;
             uint pid;
             GetWindowThreadProcessId(h, out pid);
-            if (pid == (uint)System.Diagnostics.Process.GetCurrentProcess().Id) return false;
+            if (_myPid < 0) _myPid = System.Diagnostics.Process.GetCurrentProcess().Id;
+            if (pid == (uint)_myPid) return false;
             return true;
         }
+
     }
 
     internal class Overlay : Form
@@ -1156,6 +1185,14 @@ namespace SnoopWinZones
         private int _anchorZone = -1;
         private Mon _anchorMon;
         private readonly List<Rectangle> _zones = new List<Rectangle>();
+        // zonas calculadas uma vez por overlay: recalcular a cada movimento do mouse
+        // custava caro dentro do gancho de mouse
+        private readonly Dictionary<string, List<Rectangle>> _zoneCache = new Dictionary<string, List<Rectangle>>();
+        private static Bitmap _bmp;
+        private static readonly Font _fBig = new Font("Segoe UI", 26f, FontStyle.Bold);
+        private static readonly Font _fMid = new Font("Segoe UI", 18f, FontStyle.Bold);
+        private static readonly Font _fNum = new Font("Segoe UI", 14f, FontStyle.Bold);
+        private static readonly Font _fHelp = new Font("Segoe UI", 13f);
         private Point _editOrigin;
         private Rectangle _rubber = Rectangle.Empty;
         private bool _editing;
@@ -1171,6 +1208,15 @@ namespace SnoopWinZones
         [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr dc);
         [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+        [DllImport("gdi32.dll")] private static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFOHEADER bi, uint usage, out IntPtr bits, IntPtr section, uint offset);
+        [DllImport("kernel32.dll", EntryPoint = "RtlMoveMemory")] private static extern void CopyMemory(IntPtr dst, IntPtr src, IntPtr len);
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BITMAPINFOHEADER
+        {
+            public int biSize, biWidth, biHeight;
+            public short biPlanes, biBitCount;
+            public int biCompression, biSizeImage, biXPelsPerMeter, biYPelsPerMeter, biClrUsed, biClrImportant;
+        }
         [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr o);
         [DllImport("user32.dll", SetLastError = true)] private static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dst, ref POINT pdst, ref SIZE size, IntPtr src, ref POINT psrc, int key, ref BLENDFUNC blend, int flags);
 
@@ -1207,10 +1253,39 @@ namespace SnoopWinZones
             _zones.AddRange(zs);
         }
 
+        private List<Rectangle> ZonesOf(Mon m)
+        {
+            if (m == null) return new List<Rectangle>();
+            List<Rectangle> zs;
+            if (_zoneCache.TryGetValue(m.Device, out zs)) return zs;
+            zs = _cfg.For(m.Device).Compute(m.Bounds);
+            _zoneCache[m.Device] = zs;
+            return zs;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                // a superficie (_bmp/_dib) fica compartilhada entre aberturas do overlay
+                _zoneCache.Clear();
+            }
+            base.Dispose(disposing);
+        }
+
+        public Point InitialHover = Point.Empty;
+
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if (!InitialHover.IsEmpty) { PrimeHover(InitialHover); InitialHover = Point.Empty; }
             Render();
+        }
+
+        // calcula a zona sob o ponto sem desenhar (o desenho fica para o Render seguinte)
+        public void PrimeHover(Point screenPt)
+        {
+            ComputeHover(screenPt);
         }
 
         private Point Clamp(Point p)
@@ -1224,13 +1299,19 @@ namespace SnoopWinZones
         public void SetHover(Point screenPt)
         {
             if (_mode == ModeEdit) return;
+            if (ComputeHover(screenPt)) Render();
+        }
+
+        private bool ComputeHover(Point screenPt)
+        {
+            if (_mode == ModeEdit) return false;
             Mon mm = null;
             int zi = -1;
             Rectangle zr = Rectangle.Empty;
             foreach (Mon m in _mons)
             {
                 if (!m.Bounds.Contains(screenPt)) continue;
-                List<Rectangle> zs = _cfg.For(m.Device).Compute(m.Bounds);
+                List<Rectangle> zs = ZonesOf(m);
                 for (int i = 0; i < zs.Count; i++)
                 {
                     if (zs[i].Contains(screenPt)) { zi = i; zr = zs[i]; break; }
@@ -1257,12 +1338,12 @@ namespace SnoopWinZones
             _hoverZone = zi;
             _hoverMon = mm;
             _hoverRect = zr;
-            if (changed) Render();
+            return changed;
         }
 
         private Rectangle SpanRect(Mon m, int a, int b)
         {
-            List<Rectangle> zs = _cfg.For(m.Device).Compute(m.Bounds);
+            List<Rectangle> zs = ZonesOf(m);
             if (a < 0 || a >= zs.Count || b < 0 || b >= zs.Count) return Rectangle.Empty;
             Rectangle bounds = Rectangle.Union(zs[a], zs[b]);
             Rectangle result = Rectangle.Empty;
@@ -1359,7 +1440,7 @@ namespace SnoopWinZones
                 foreach (Mon m in _mons)
                 {
                     if (!m.Bounds.Contains(c)) continue;
-                    List<Rectangle> zs = _cfg.For(m.Device).Compute(m.Bounds);
+                    List<Rectangle> zs = ZonesOf(m);
                     if (n < zs.Count && Picked != null) Picked(m, zs[n]);
                     break;
                 }
@@ -1369,53 +1450,69 @@ namespace SnoopWinZones
 
         private void Render()
         {
+            Stopwatch swR = Stopwatch.StartNew();
             Rectangle vs = SystemInformation.VirtualScreen;
             if (vs.Width <= 0 || vs.Height <= 0) return;
             try
             {
-                using (Bitmap bmp = new Bitmap(vs.Width, vs.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                // reaproveita a superficie: alocar 25 MB a cada quadro gerava pausas
+                if (_bmp == null || _bmp.Width != vs.Width || _bmp.Height != vs.Height)
                 {
-                    using (Graphics g = Graphics.FromImage(bmp))
-                    {
-                        g.SmoothingMode = SmoothingMode.AntiAlias;
-                        g.Clear(_mode == ModeEdit ? Color.FromArgb(110, 0, 0, 0) : Color.FromArgb(130, 0, 0, 0));
-                        if (_mode == ModeEdit)
-                        {
-                            RenderEdit(g, vs);
-                        }
-                        else
-                        {
-                            RenderZones(g, vs);
-                        }
-                    }
-                    Push(bmp, vs);
+                    if (_bmp != null) _bmp.Dispose();
+                    _bmp = new Bitmap(vs.Width, vs.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
                 }
+                long tDraw = swR.ElapsedMilliseconds;
+                using (Graphics g = Graphics.FromImage(_bmp))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.Clear(_mode == ModeEdit ? Color.FromArgb(110, 0, 0, 0) : Color.FromArgb(130, 0, 0, 0));
+                    if (_mode == ModeEdit)
+                    {
+                        RenderEdit(g, vs);
+                    }
+                    else
+                    {
+                        RenderZones(g, vs);
+                    }
+                }
+                Push(_bmp, vs);
+                if (swR.ElapsedMilliseconds > 80)
+                    Program.Log("render lento draw=" + tDraw + " push=" + (swR.ElapsedMilliseconds - tDraw) + " total=" + swR.ElapsedMilliseconds);
             }
             catch (Exception ex) { Program.Log("render err " + ex.Message); }
         }
 
         private void RenderZones(Graphics g, Rectangle vs)
         {
-            foreach (Mon m in _mons)
+            SolidBrush coldFill = new SolidBrush(Color.FromArgb(26, 120, 180, 255));
+            Pen coldPen = new Pen(Color.FromArgb(170, 210, 230, 255), 2f);
+            SolidBrush coldText = new SolidBrush(Color.FromArgb(190, 255, 255, 255));
+            SolidBrush hotFill = new SolidBrush(Color.FromArgb(110, 60, 140, 255));
+            Pen hotPen = new Pen(Color.White, 4f);
+            SolidBrush hotText = new SolidBrush(Color.White);
+            try
             {
-                List<Rectangle> zs = _cfg.For(m.Device).Compute(m.Bounds);
-                for (int i = 0; i < zs.Count; i++)
+                foreach (Mon m in _mons)
                 {
-                    Rectangle z = zs[i];
-                    Rectangle r = new Rectangle(z.X - vs.X, z.Y - vs.Y, z.Width, z.Height);
-                    bool hot = m == _hoverMon && !_hoverRect.IsEmpty && _hoverRect.Contains(z);
-                    using (SolidBrush b = new SolidBrush(hot ? Color.FromArgb(110, 60, 140, 255) : Color.FromArgb(26, 120, 180, 255)))
-                        g.FillRectangle(b, r);
-                    using (Pen p = new Pen(hot ? Color.FromArgb(255, 255, 255) : Color.FromArgb(170, 210, 230, 255), hot ? 4f : 2f))
-                        g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
-                    using (Font f = new Font("Segoe UI", hot ? 26f : 18f, FontStyle.Bold))
-                    using (SolidBrush tb = new SolidBrush(hot ? Color.White : Color.FromArgb(190, 255, 255, 255)))
+                    List<Rectangle> zs = ZonesOf(m);
+                    for (int i = 0; i < zs.Count; i++)
                     {
+                        Rectangle z = zs[i];
+                        Rectangle r = new Rectangle(z.X - vs.X, z.Y - vs.Y, z.Width, z.Height);
+                        bool hot = m == _hoverMon && !_hoverRect.IsEmpty && _hoverRect.Contains(z);
+                        g.FillRectangle(hot ? hotFill : coldFill, r);
+                        g.DrawRectangle(hot ? hotPen : coldPen, r.X, r.Y, r.Width - 1, r.Height - 1);
+                        Font f = hot ? _fBig : _fMid;
                         string num = (i + 1).ToString();
                         SizeF sz = g.MeasureString(num, f);
-                        g.DrawString(num, f, tb, r.X + (r.Width - sz.Width) / 2f, r.Y + (r.Height - sz.Height) / 2f);
+                        g.DrawString(num, f, hot ? hotText : coldText, r.X + (r.Width - sz.Width) / 2f, r.Y + (r.Height - sz.Height) / 2f);
                     }
                 }
+            }
+            finally
+            {
+                coldFill.Dispose(); coldPen.Dispose(); coldText.Dispose();
+                hotFill.Dispose(); hotPen.Dispose(); hotText.Dispose();
             }
             if (_hoverMon != null && !_hoverRect.IsEmpty)
             {
@@ -1431,9 +1528,8 @@ namespace SnoopWinZones
                 Rectangle r = new Rectangle(z.X - vs.X, z.Y - vs.Y, z.Width, z.Height);
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(70, 60, 140, 255))) g.FillRectangle(b, r);
                 using (Pen p = new Pen(Color.FromArgb(230, 255, 255, 255), 2f)) g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
-                using (Font f = new Font("Segoe UI", 14f, FontStyle.Bold))
                 using (SolidBrush tb = new SolidBrush(Color.White))
-                    g.DrawString((_zones.IndexOf(z) + 1).ToString(), f, tb, r.X + 8, r.Y + 6);
+                    g.DrawString((_zones.IndexOf(z) + 1).ToString(), _fNum, tb, r.X + 8, r.Y + 6);
             }
             if (!_rubber.IsEmpty)
             {
@@ -1441,28 +1537,82 @@ namespace SnoopWinZones
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(90, 120, 200, 255))) g.FillRectangle(b, r);
                 using (Pen p = new Pen(Color.White, 2f)) { p.DashStyle = DashStyle.Dash; g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1); }
             }
-            using (Font f = new Font("Segoe UI", 13f))
             using (SolidBrush tb = new SolidBrush(Color.White))
             {
-                g.DrawString(Lang.T("cv.help"), f, tb, 40, 30);
-                g.DrawString(Lang.F("cv.count", _zones.Count), f, tb, 40, 60);
+                g.DrawString(Lang.T("cv.help"), _fHelp, tb, 40, 30);
+                g.DrawString(Lang.F("cv.count", _zones.Count), _fHelp, tb, 40, 60);
             }
+        }
+
+        // superficie propria (DIB): evita o GetHbitmap (copia de 25 MB) a cada quadro
+        private static IntPtr _memDc = IntPtr.Zero, _dib = IntPtr.Zero, _oldDib = IntPtr.Zero, _bits = IntPtr.Zero;
+        private static int _dibW, _dibH;
+
+        private static void EnsureDib(int w, int h)
+        {
+            if (_memDc != IntPtr.Zero && _dibW == w && _dibH == h) return;
+            ReleaseDib();
+            IntPtr screen = GetDC(IntPtr.Zero);
+            _memDc = CreateCompatibleDC(screen);
+            ReleaseDC(IntPtr.Zero, screen);
+            BITMAPINFOHEADER bi = new BITMAPINFOHEADER();
+            bi.biSize = 40; bi.biWidth = w; bi.biHeight = -h; bi.biPlanes = 1; bi.biBitCount = 32; bi.biCompression = 0;
+            _dib = CreateDIBSection(_memDc, ref bi, 0, out _bits, IntPtr.Zero, 0);
+            if (_dib != IntPtr.Zero) _oldDib = SelectObject(_memDc, _dib);
+            _dibW = w;
+            _dibH = h;
+        }
+
+        private static void ReleaseDib()
+        {
+            if (_memDc != IntPtr.Zero)
+            {
+                if (_oldDib != IntPtr.Zero) SelectObject(_memDc, _oldDib);
+                if (_dib != IntPtr.Zero) DeleteObject(_dib);
+                DeleteDC(_memDc);
+            }
+            _memDc = _dib = _oldDib = _bits = IntPtr.Zero;
+            _dibW = _dibH = 0;
         }
 
         private void Push(Bitmap bmp, Rectangle vs)
         {
+            EnsureDib(bmp.Width, bmp.Height);
+            if (_memDc == IntPtr.Zero || _bits == IntPtr.Zero)
+            {
+                IntPtr s0 = GetDC(IntPtr.Zero);
+                IntPtr m0 = CreateCompatibleDC(s0);
+                IntPtr h0 = bmp.GetHbitmap(Color.FromArgb(0));
+                IntPtr o0 = SelectObject(m0, h0);
+                POINT ps0 = new POINT();
+                POINT pd0 = new POINT(); pd0.X = vs.X; pd0.Y = vs.Y;
+                SIZE sz0 = new SIZE(); sz0.cx = bmp.Width; sz0.cy = bmp.Height;
+                BLENDFUNC bf0 = new BLENDFUNC(); bf0.op = 0; bf0.flags = 0; bf0.alpha = 255; bf0.format = 1;
+                UpdateLayeredWindow(Handle, s0, ref pd0, ref sz0, m0, ref ps0, 0, ref bf0, 2);
+                SelectObject(m0, o0);
+                DeleteObject(h0);
+                DeleteDC(m0);
+                ReleaseDC(IntPtr.Zero, s0);
+                return;
+            }
+            System.Drawing.Imaging.BitmapData bd = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+            try
+            {
+                int row = bmp.Width * 4;
+                if (bd.Stride == row) CopyMemory(_bits, bd.Scan0, (IntPtr)((long)row * bmp.Height));
+                else
+                {
+                    for (int y = 0; y < bmp.Height; y++)
+                        CopyMemory((IntPtr)((long)_bits + (long)y * row), (IntPtr)((long)bd.Scan0 + (long)y * bd.Stride), (IntPtr)row);
+                }
+            }
+            finally { bmp.UnlockBits(bd); }
             IntPtr screen = GetDC(IntPtr.Zero);
-            IntPtr mem = CreateCompatibleDC(screen);
-            IntPtr hbmp = bmp.GetHbitmap(Color.FromArgb(0));
-            IntPtr old = SelectObject(mem, hbmp);
             POINT src = new POINT();
             POINT dst = new POINT(); dst.X = vs.X; dst.Y = vs.Y;
             SIZE size = new SIZE(); size.cx = bmp.Width; size.cy = bmp.Height;
             BLENDFUNC bf = new BLENDFUNC(); bf.op = 0; bf.flags = 0; bf.alpha = 255; bf.format = 1;
-            UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref bf, 2);
-            SelectObject(mem, old);
-            DeleteObject(hbmp);
-            DeleteDC(mem);
+            UpdateLayeredWindow(Handle, screen, ref dst, ref size, _memDc, ref src, 0, ref bf, 2);
             ReleaseDC(IntPtr.Zero, screen);
         }
     }
@@ -2185,7 +2335,14 @@ namespace SnoopWinZones
         private int _ticks;
         private bool _updateChecked;
         private bool _manualUpdate;
-        private DateTime _placedReset = DateTime.Now;
+        // gancho de mouse roda na thread da UI: tudo que for pesado e' jogado na fila
+        private readonly System.Windows.Forms.Control _sync = new System.Windows.Forms.Control();
+        private Point _pendingPt;
+        private Point _initialHover = Point.Empty;
+        private bool _dragPending;
+        private IntPtr _movingHwnd = IntPtr.Zero;
+        private IntPtr _moveStartHook = IntPtr.Zero;
+        private Win32.WinEventProc _moveStartProc;
 
         private ContextMenuStrip _menu;
 
@@ -2207,6 +2364,7 @@ namespace SnoopWinZones
             Lang.Set(_cfg.Language);
             _mons = Monitors.All();
 
+            IntPtr syncHandle = _sync.Handle;   // cria o handle usado para jogar trabalho na fila
             _msg = new MsgWindow();
             _msg.HotKey += new Action<int>(OnHotKey);
             uint mods = 0x2 | 0x1;
@@ -2223,6 +2381,9 @@ namespace SnoopWinZones
             _moveProc = new Win32.WinEventProc(MoveEnd);
             _moveHook = Win32.SetWinEventHook(Win32.EVENT_SYSTEM_MOVESIZEEND, Win32.EVENT_SYSTEM_MOVESIZEEND, IntPtr.Zero, _moveProc, 0, 0, 0);
             Log("move hook=" + (_moveHook != IntPtr.Zero));
+            _moveStartProc = new Win32.WinEventProc(MoveStart);
+            _moveStartHook = Win32.SetWinEventHook(Win32.EVENT_SYSTEM_MOVESIZESTART, Win32.EVENT_SYSTEM_MOVESIZESTART, IntPtr.Zero, _moveStartProc, 0, 0, 0);
+            Log("move start hook=" + (_moveStartHook != IntPtr.Zero));
 
             Log("versao " + Brand.Version + " em " + Application.ExecutablePath);
 
@@ -2239,9 +2400,12 @@ namespace SnoopWinZones
             _timer.Tick += new EventHandler(delegate(object s, EventArgs e)
             {
                 _ticks++;
+                int t0 = Environment.TickCount;
                 try { CheckNewWindows(); } catch (Exception ex) { Log("pins err " + ex.Message); }
                 try { RestorePlacements(); } catch (Exception ex2) { Log("restore err " + ex2.Message); }
                 HandleUpdates();
+                int dt = unchecked(Environment.TickCount - t0);
+                if (dt > 150) Log("tick lento " + dt + "ms");
             });
             _timer.Start();
 
@@ -2278,6 +2442,7 @@ namespace SnoopWinZones
                 _targetWnd = Win32.GetForegroundWindow();
                 if (!dragMode && !Win32.IsCandidate(_targetWnd)) _targetWnd = IntPtr.Zero;
                 Overlay o = new Overlay(_mons, _cfg, mode);
+                if (dragMode && !_initialHover.IsEmpty) { o.InitialHover = _initialHover; _initialHover = Point.Empty; }
                 o.Picked += new Action<Mon, Rectangle>(delegate(Mon m, Rectangle rect)
                 {
                     IntPtr target = dragMode ? _dragWnd : _targetWnd;
@@ -2323,6 +2488,7 @@ namespace SnoopWinZones
             try
             {
                 if (idObject != 0 || hwnd == IntPtr.Zero) return;
+                if (_movingHwnd == hwnd) _movingHwnd = IntPtr.Zero;
                 if (!Win32.IsCandidate(hwnd)) return;
                 RecordPlacement(hwnd);
             }
@@ -2345,9 +2511,21 @@ namespace SnoopWinZones
         private void RestorePlacements()
         {
             if (!_cfg.RememberPositions || _cfg.Positions.Count == 0) return;
-            if ((DateTime.Now - _placedReset).TotalMinutes > 5) { _placed.Clear(); _placedReset = DateTime.Now; }
+            // remove handles de janelas que ja fecharam (antes limpava tudo a cada 5 min,
+            // o que reencaixava janelas no meio do uso e dava a sensacao de travamento)
+            if (_placed.Count > 0)
+            {
+                List<IntPtr> mortas = null;
+                foreach (IntPtr hp in _placed)
+                {
+                    if (!Win32.IsWindow(hp)) { if (mortas == null) mortas = new List<IntPtr>(); mortas.Add(hp); }
+                }
+                if (mortas != null) foreach (IntPtr hp in mortas) _placed.Remove(hp);
+            }
+            IntPtr movendo = _movingHwnd;
             Win32.EnumWindows(delegate(IntPtr h, IntPtr l)
             {
+                if (h == movendo) return true;               // nao mexer no que o usuario esta arrastando
                 if (!Win32.IsCandidate(h)) return true;
                 if (_placed.Contains(h)) return true;
                 if (Win32.IsZoomed(h) || Win32.IsIconic(h)) return true;
@@ -2576,6 +2754,7 @@ namespace SnoopWinZones
 
         private IntPtr MouseProc(int nCode, IntPtr wParam, IntPtr lParam)
         {
+            int tHook = Environment.TickCount;
             try
             {
                 if (nCode >= 0)
@@ -2602,55 +2781,98 @@ namespace SnoopWinZones
                     }
                     else if (msg == 0x0200 && _dragging)
                     {
-                        if (_overlay == null)
+                        // nao fazer nada aqui: so' guarda o ponto e devolve o gancho na hora
+                        _pendingPt = pt;
+                        if (!_dragPending)
                         {
-                            Rectangle cur = Win32.Rect(_dragWnd);
-                            bool movedWin = Math.Abs(cur.X - _dragRect.X) > 4 || Math.Abs(cur.Y - _dragRect.Y) > 4;
-                            if (movedWin)
-                            {
-                                ShowOverlay(Overlay.ModeDrag);
-                                if (_overlay != null) _overlay.SetHover(pt);
-                                _lastHover = DateTime.Now;
-                            }
-                        }
-                        else
-                        {
-                            if ((DateTime.Now - _lastHover).TotalMilliseconds > 40)
-                            {
-                                _lastHover = DateTime.Now;
-                                _overlay.SetHover(pt);
-                            }
+                            _dragPending = true;
+                            try { _sync.BeginInvoke(new Action(DragMove)); } catch { _dragPending = false; }
                         }
                     }
                     else if (msg == 0x0202 && _dragging)
                     {
                         _dragging = false;
-                        if (_overlay != null)
-                        {
-                            _overlay.SetHover(pt);
-                            Mon pm; Rectangle pr;
-                            if (_overlay.Hovered(out pm, out pr))
-                            {
-                                _pendingTarget = _dragWnd;
-                                _pendingMon = pm;
-                                _pendingRect = pr;
-                                _snapTimer.Start();
-                            }
-                            _overlay.Close();
-                            _overlay = null;
-                        }
-                        _dragWnd = IntPtr.Zero;
+                        _pendingPt = pt;
+                        try { _sync.BeginInvoke(new Action(DragUp)); } catch { }
                     }
                 }
             }
             catch (Exception ex) { Log("mouse err " + ex.Message); }
+            finally
+            {
+                int dt = unchecked(Environment.TickCount - tHook);
+                if (dt > 25) Log("hook lento " + dt + "ms");
+            }
             return Win32.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
+        }
+
+        private void DragMove()
+        {
+            _dragPending = false;
+            try
+            {
+                if (!_dragging) return;
+                Point pt = _pendingPt;
+                if (_overlay == null)
+                {
+                    Rectangle cur = Win32.Rect(_dragWnd);
+                    bool movedWin = Math.Abs(cur.X - _dragRect.X) > 4 || Math.Abs(cur.Y - _dragRect.Y) > 4;
+                    if (movedWin)
+                    {
+                        int t0 = Environment.TickCount;
+                        _initialHover = pt;
+                        ShowOverlay(Overlay.ModeDrag);
+                        if (_overlay != null && _overlay.InitialHover.IsEmpty) _overlay.SetHover(pt);
+                        _lastHover = DateTime.Now;
+                        int dtOver = unchecked(Environment.TickCount - t0);
+                        if (dtOver > 80) Log("overlay drag " + dtOver + "ms");
+                    }
+                }
+                else if ((DateTime.Now - _lastHover).TotalMilliseconds > 60)
+                {
+                    _lastHover = DateTime.Now;
+                    _overlay.SetHover(pt);
+                }
+            }
+            catch (Exception ex) { Log("drag move err " + ex.Message); }
+        }
+
+        private void DragUp()
+        {
+            try
+            {
+                Point pt = _pendingPt;
+                if (_overlay != null)
+                {
+                    _overlay.SetHover(pt);
+                    Mon pm; Rectangle pr;
+                    if (_overlay.Hovered(out pm, out pr))
+                    {
+                        _pendingTarget = _dragWnd;
+                        _pendingMon = pm;
+                        _pendingRect = pr;
+                        _snapTimer.Start();
+                    }
+                    _overlay.Close();
+                    _overlay = null;
+                }
+                _dragWnd = IntPtr.Zero;
+            }
+            catch (Exception ex) { Log("drag up err " + ex.Message); }
+        }
+
+        private void MoveStart(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
+        {
+            try { if (idObject == 0) _movingHwnd = hwnd; }
+            catch { }
         }
 
         private void Quit()
         {
             try { if (_mouseHook != IntPtr.Zero) Win32.UnhookWindowsHookEx(_mouseHook); } catch { }
             try { if (_moveHook != IntPtr.Zero) Win32.UnhookWinEvent(_moveHook); } catch { }
+            try { if (_moveStartHook != IntPtr.Zero) Win32.UnhookWinEvent(_moveStartHook); } catch { }
+            try { _sync.Dispose(); } catch { }
             try
             {
                 for (int i = 1; i <= 12; i++) Win32.UnregisterHotKey(_msg.Handle, i);

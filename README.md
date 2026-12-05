@@ -12,6 +12,7 @@ Zonas de encaixe para Windows no estilo do **Snoop App's** — arraste uma janel
 - **Janelas fixadas** (Ctrl+Alt+P) voltam à zona depois de maximizar, minimizar ou reiniciar o app.
 - Bandeja do sistema, atalhos globais e **atualização automática**.
 - Executa sempre **como administrador** (necessário para o hook do mouse e para mover janelas elevadas).
+- **Desempenho**: o gancho do mouse não desenha mais nada no caminho da entrada — o overlay é montado fora do gancho, com superfície reaproveitada (sem alocar/copiar 25 MB por quadro) e a memória de posição não mexe na janela que você está arrastando ou redimensionando.
 - **Idioma da interface**: Português (Brasil), English, Español, Français, Deutsch, Italiano, Русский, 日本語, 简体中文 e Türkçe. Troque no seletor do cabeçalho da configuração ou em **Idioma** no menu da bandeja; na primeira execução o app usa o idioma do Windows.
 
 ## Atalhos
