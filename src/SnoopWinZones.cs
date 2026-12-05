@@ -2777,6 +2777,8 @@ namespace SnoopWinZones
                 {
                     wc.Headers[HttpRequestHeader.UserAgent] = "SnoopWinZones/" + Brand.Version;
                     wc.Headers[HttpRequestHeader.CacheControl] = "no-cache";
+                    // o JSON vem em UTF-8 sem charset no cabecalho: sem isso os acentos viram "Ã§"
+                    wc.Encoding = Encoding.UTF8;
                     json = wc.DownloadString(Brand.UpdatesUrl + "?t=" + DateTime.Now.Ticks);
                 }
                 int app = json.IndexOf("\"winzones\"");
@@ -2923,6 +2925,7 @@ namespace SnoopWinZones
         private readonly SNButton _btnLater;
         private string _msg = "";
         private bool _started;
+        private Bitmap _frost;
 
         public UpdateForm()
         {
@@ -2936,7 +2939,15 @@ namespace SnoopWinZones
             DoubleBuffered = true;
             TopMost = true;
             ShowInTaskbar = false;
-            try { Region = new Region(Draw.Round(new Rectangle(0, 0, 470, 268), 16)); } catch { }
+            try { Region = new Region(Draw.Round(new Rectangle(0, 0, 470, 268), 18)); } catch { }
+            // vidro fosco: fotografa o pedaco da tela onde a janela vai aparecer
+            try
+            {
+                Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+                Rectangle area = new Rectangle(wa.X + (wa.Width - 470) / 2, wa.Y + (wa.Height - 268) / 2, 470, 268);
+                _frost = Draw.BlurShot(area, 10);
+            }
+            catch { }
 
             _btnLater = new SNButton();
             _btnLater.Text = Lang.T("upd.later");
@@ -3001,10 +3012,15 @@ namespace SnoopWinZones
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (LinearGradientBrush bg = new LinearGradientBrush(new Rectangle(0, 0, Width, Height), Brand.BgTop, Brand.Bg, 90f))
-                g.FillRectangle(bg, 0, 0, Width, Height);
-            Draw.FillRound(g, new Rectangle(12, 12, Width - 24, Height - 24), 14, Color.FromArgb(240, Brand.Card));
-            Draw.StrokeRound(g, new Rectangle(12, 12, Width - 24, Height - 24), 14, Brand.Line);
+            Draw.DrawFrost(g, _frost, new Rectangle(0, 0, Width, Height), Brand.FrostTop, Brand.FrostTint);
+            using (LinearGradientBrush glow = new LinearGradientBrush(new Rectangle(0, 0, Width, 180), Color.FromArgb(80, Brand.Accent), Color.FromArgb(0, Brand.Accent), 90f))
+                g.FillRectangle(glow, 0, 0, Width, 180);
+            using (LinearGradientBrush top = new LinearGradientBrush(new Rectangle(18, 0, Width - 36, 2), Color.FromArgb(120, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 0f))
+                g.FillRectangle(top, new Rectangle(18, 1, Width - 36, 2));
+            Draw.GlassPanel(g, new Rectangle(12, 12, Width - 24, Height - 24), 16, 40, 12);
+            using (GraphicsPath cp = Draw.Round(new Rectangle(12, 12, Width - 24, Height - 24), 16))
+            using (LinearGradientBrush bp = new LinearGradientBrush(new Rectangle(12, 12, Width - 24, Height - 24), Color.FromArgb(112, 255, 255, 255), Color.FromArgb(26, 208, 224, 255), 90f))
+            using (Pen pen = new Pen(bp, 1.6f)) g.DrawPath(pen, cp);
 
             Image logo = Brand.Logo();
             Rectangle lr = new Rectangle(30, 30, 46, 46);
