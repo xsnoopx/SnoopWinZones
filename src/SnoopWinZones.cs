@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.9";
+        public const string Version = "1.0.10";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -4333,6 +4333,19 @@ namespace SnoopWinZones
             catch { }
         }
 
+        /// <summary>Verdadeiro quando a instancia instalada (ou de outra pasta) esta com o mutex.</summary>
+        private static bool OtherInstanceRunning()
+        {
+            try
+            {
+                Mutex other;
+                if (!Mutex.TryOpenExisting("SnoopWinZones_SingleInstance", out other)) return false;
+                other.Dispose();
+                return true;
+            }
+            catch { return false; }
+        }
+
         [STAThread]
         private static void Main()
         {
@@ -4341,6 +4354,14 @@ namespace SnoopWinZones
             bool created;
             Mutex mutex = new Mutex(true, "SnoopWinZones_SingleInstance" + (Portable ? "_P" : ""), out created);
             if (!created) { SignalRunning(); return; }
+            // portatil rodando com a versao instalada aberta: as duas mexem nas mesmas janelas
+            if (Portable && OtherInstanceRunning())
+            {
+                Log("portatil recusou abrir: a versao instalada esta rodando");
+                MessageBox.Show("O Snoop WinZones instalado já está rodando.\n\nFeche-o (janela de configuração, botão Fechar) antes de abrir a versão portátil — as duas tentam encaixar as mesmas janelas.",
+                    "Snoop WinZones", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             try { SetProcessDPIAware(); } catch { }
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; } catch { }
             try { ServicePointManager.Expect100Continue = false; } catch { }
