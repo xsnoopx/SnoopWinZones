@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -750,6 +750,124 @@ namespace SnoopWinZones
         public int Zone;
     }
 
+    // idiomas da interface (colunas: pt-BR, en, es, fr, de, it, ru, ja, zh, tr)
+    internal static class Lang
+    {
+        public static readonly string[] Codes = { "pt-BR", "en", "es", "fr", "de", "it", "ru", "ja", "zh", "tr" };
+        public static readonly string[] Names = { "Português (Brasil)", "English", "Español", "Français", "Deutsch", "Italiano", "Русский", "日本語", "简体中文", "Türkçe" };
+        public static string Current = "pt-BR";
+        private static Dictionary<string, string[]> _table;
+
+        public static void Set(string code) { Current = Normalize(code); }
+
+        public static string Normalize(string code)
+        {
+            if (code == null) return "pt-BR";
+            code = code.Trim();
+            foreach (string c in Codes) if (string.Equals(c, code, StringComparison.OrdinalIgnoreCase)) return c;
+            string low = code.ToLowerInvariant();
+            if (low.StartsWith("pt")) return "pt-BR";
+            if (low.StartsWith("zh")) return "zh";
+            foreach (string c in Codes)
+            {
+                if (c == "pt-BR") continue;
+                if (low.StartsWith(c)) return c;
+            }
+            return "en";
+        }
+
+        public static string SystemDefault()
+        {
+            try { return Normalize(System.Globalization.CultureInfo.CurrentUICulture.Name); }
+            catch { return "pt-BR"; }
+        }
+
+        public static string T(string key)
+        {
+            if (_table == null) _table = Build();
+            string[] tbl;
+            if (!_table.TryGetValue(key, out tbl)) return key;
+            int idx = 0;
+            for (int i = 0; i < Codes.Length; i++) if (Codes[i] == Current) { idx = i; break; }
+            if (idx < tbl.Length && tbl[idx] != null && tbl[idx].Length > 0) return tbl[idx];
+            return tbl[0];
+        }
+
+        public static string F(string key, params object[] args)
+        {
+            string s = T(key);
+            try { return string.Format(s, args); }
+            catch { return s; }
+        }
+
+        public static string[] TypeNames()
+        {
+            return new string[] { T("t.pg"), T("t.grid"), T("t.cols"), T("t.rows"), T("t.focus"), T("t.left"), T("t.right"), T("t.canvas") };
+        }
+
+        private static Dictionary<string, string[]> Build()
+        {
+            string[][] rows = new string[][]
+            {
+                new string[] { "title", "Zonas de encaixe", "Window snapping zones", "Zonas de acople", "Zones de fenêtre", "Fensterzonen", "Zone di aggancio", "Зоны окон", "ウィンドウゾーン", "窗口区域", "Pencere bölgeleri" },
+                new string[] { "c.layout", "MONITOR E LAYOUT", "MONITOR AND LAYOUT", "MONITOR Y DISEÑO", "ÉCRAN ET DISPOSITION", "MONITOR UND LAYOUT", "MONITOR E LAYOUT", "МОНИТОР И СХЕМА", "モニターとレイアウト", "显示器和布局", "MONİTÖR VE DÜZEN" },
+                new string[] { "c.preview", "PRÉVIA", "PREVIEW", "VISTA PREVIA", "APERÇU", "VORSCHAU", "ANTEPRIMA", "ПРЕДПРОСМОТР", "プレビュー", "预览", "ÖNİZLEME" },
+                new string[] { "c.options", "OPÇÕES", "OPTIONS", "OPCIONES", "OPTIONS", "OPTIONEN", "OPZIONI", "НАСТРОЙКИ", "オプション", "选项", "SEÇENEKLER" },
+                new string[] { "monitor", "Monitor", "Monitor", "Monitor", "Écran", "Monitor", "Monitor", "Монитор", "モニター", "显示器", "Monitör" },
+                new string[] { "layout", "Layout", "Layout", "Diseño", "Disposition", "Layout", "Layout", "Схема", "レイアウト", "布局", "Düzen" },
+                new string[] { "zones", "Zonas", "Zones", "Zonas", "Zones", "Zonen", "Zone", "Зоны", "ゾーン", "区域", "Bölge" },
+                new string[] { "gap", "Espaço", "Gap", "Espacio", "Espace", "Abstand", "Spazio", "Отступ", "間隔", "间距", "Boşluk" },
+                new string[] { "border", "Borda", "Border", "Borde", "Bord", "Rand", "Bordo", "Край", "境界幅", "边距", "Kenar" },
+                new string[] { "language", "Idioma", "Language", "Idioma", "Langue", "Sprache", "Lingua", "Язык", "言語", "语言", "Dil" },
+                new string[] { "principal", "principal", "primary", "principal", "principal", "Haupt", "principale", "основной", "メイン", "主", "ana" },
+                new string[] { "remember", "Lembrar onde a janela foi arrastada", "Remember where windows were dragged", "Recordar dónde se arrastró la ventana", "Mémoriser la position des fenêtres", "Fensterposition merken", "Ricorda dove sono state trascinate le finestre", "Запоминать позицию окон", "ウィンドウの位置を記憶", "记住窗口拖动的位a置", "Pencerenin bırakıldığı yeri hatırla" },
+                new string[] { "checkupd", "Verificar atualizações", "Check for updates", "Buscar actualizaciones", "Vérifier les mises à jour", "Nach Updates suchen", "Controlla aggiornamenti", "Проверить обновления", "アップデートを確認", "检查更新", "Güncellemeleri denetle" },
+                new string[] { "forget", "Esquecer posições", "Forget positions", "Olvidar posiciones", "Oublier les positions", "Positionen vergessen", "Dimentica posizioni", "Забыть позиции", "位置を忘れる", "忘记位置", "Konumları unut" },
+                new string[] { "editzones", "Editar zonas", "Edit zones", "Editar zonas", "Modifier les zones", "Zonen bearbeiten", "Modifica zone", "Изменить зоны", "ゾーンを編集", "编辑区域", "Bölgeleri düzenle" },
+                new string[] { "save", "Salvar", "Save", "Guardar", "Enregistrer", "Speichern", "Salva", "Сохранить", "保存", "保存", "Kaydet" },
+                new string[] { "close", "Fechar", "Close", "Cerrar", "Fermer", "Schließen", "Chiudi", "Закрыть", "閉じる", "关闭", "Kapat" },
+                new string[] { "s.rememberon", "As janelas vão reabrir onde você deixou.", "Windows will reopen where you left them.", "Las ventanas se abrirán donde las dejó.", "Les fenêtres rouvriront où vous les avez laissées.", "Fenster öffnen wieder an der letzten Position.", "Le finestre si riapriranno dove le hai lasciate.", "Окна откроются там, где вы их оставили.", "ウィンドウは前回の位置で開きます。", "窗口将在您放置的位置打开。", "Pencereler bıraktığınız yerde açılacak." },
+                new string[] { "s.rememberoff", "As janelas abrem no lugar padrão do programa.", "Windows open at the app's default position.", "Las ventanas se abren en el lugar predeterminado.", "Les fenêtres s'ouvrent à leur position par défaut.", "Fenster öffnen an der Standardposition.", "Le finestre si aprono nella posizione predefinita.", "Окна открываются по умолчанию.", "ウィンドウは既定の位置で開きます。", "窗口将在默认位置打开。", "Pencereler varsayılan konumda açılır." },
+                new string[] { "s.checking", "Procurando versão nova...", "Looking for a new version...", "Buscando una versión nueva...", "Recherche d'une nouvelle version...", "Suche nach neuer Version...", "Cerco una nuova versione...", "Поиск новой версии...", "新しいバージョンを探しています...", "正在查找新版本...", "Yeni sürüm aranıyor..." },
+                new string[] { "s.forgot", "Posições esquecidas: as janelas voltam a abrir no lugar padrão.", "Positions forgotten: windows open at their default position again.", "Posiciones olvidadas: las ventanas vuelven a abrirse por defecto.", "Positions oubliées : les fenêtres rouvrent par défaut.", "Positionen vergessen: Fenster öffnen wieder standardmäßig.", "Posizioni dimenticate: le finestre tornano alla posizione predefinita.", "Позиции забыты: окна снова открываются по умолчанию.", "位置を忘れました：ウィンドウは既定の位置で開きます。", "已忘记位置：窗口将恢复默认位置。", "Konumlar unutuldu: pencereler varsayılan konumda açılır." },
+                new string[] { "s.saved", "Layout salvo para {0}.", "Layout saved for {0}.", "Diseño guardado para {0}.", "Disposition enregistrée pour {0}.", "Layout für {0} gespeichert.", "Layout salvato per {0}.", "Схема сохранена: {0}.", "{0} のレイアウトを保存しました。", "已为 {0} 保存布局。", "{0} için düzen kaydedildi." },
+                new string[] { "m.remembered", "{0} posição(ões) lembrada(s)", "{0} remembered position(s)", "{0} posición(es) recordada(s)", "{0} position(s) mémorisée(s)", "{0} gemerkte Position(en)", "{0} posizione(i) memorizzata(e)", "Запомнено позиций: {0}", "記憶した位置: {0}", "已记住 {0} 个位置", "İstenen konum: {0}" },
+                new string[] { "m.monitor", "Monitor {0}", "Monitor {0}", "Monitor {0}", "Écran {0}", "Monitor {0}", "Monitor {0}", "Монитор {0}", "モニター {0}", "显示器 {0}", "Monitör {0}" },
+                new string[] { "menu.show", "Mostrar zonas (Ctrl+Alt+Z)", "Show zones (Ctrl+Alt+Z)", "Mostrar zonas (Ctrl+Alt+Z)", "Afficher les zones (Ctrl+Alt+Z)", "Zonen anzeigen (Ctrl+Alt+Z)", "Mostra zone (Ctrl+Alt+Z)", "Показать зоны (Ctrl+Alt+Z)", "ゾーンを表示 (Ctrl+Alt+Z)", "显示区域 (Ctrl+Alt+Z)", "Bölgeleri göster (Ctrl+Alt+Z)" },
+                new string[] { "menu.config", "Configurar layout (Ctrl+Alt+C)", "Configure layout (Ctrl+Alt+C)", "Configurar diseño (Ctrl+Alt+C)", "Configurer la disposition (Ctrl+Alt+C)", "Layout einrichten (Ctrl+Alt+C)", "Configura layout (Ctrl+Alt+C)", "Настроить схему (Ctrl+Alt+C)", "レイアウト設定 (Ctrl+Alt+C)", "设置布局 (Ctrl+Alt+C)", "Düzeni ayarla (Ctrl+Alt+C)" },
+                new string[] { "menu.reapply", "Reaplicar janelas fixadas (Ctrl+Alt+R)", "Re-apply pinned windows (Ctrl+Alt+R)", "Reaplicar ventanas fijadas (Ctrl+Alt+R)", "Réappliquer les fenêtres épinglées (Ctrl+Alt+R)", "Angeheftete Fenster neu anordnen (Ctrl+Alt+R)", "Riapplica finestre fissate (Ctrl+Alt+R)", "Применить закреплённые (Ctrl+Alt+R)", "固定ウィンドウを再適用 (Ctrl+Alt+R)", "重新应用固定窗口 (Ctrl+Alt+R)", "Sabit pencereleri uygula (Ctrl+Alt+R)" },
+                new string[] { "menu.updates", "Verificar atualizações", "Check for updates", "Buscar actualizaciones", "Vérifier les mises à jour", "Nach Updates suchen", "Controlla aggiornamenti", "Проверить обновления", "アップデートを確認", "检查更新", "Güncellemeleri denetle" },
+                new string[] { "menu.about", "Sobre o {0}", "About {0}", "Acerca de {0}", "À propos de {0}", "Über {0}", "Informazioni su {0}", "О программе {0}", "{0} について", "关于 {0}", "{0} hakkında" },
+                new string[] { "menu.exit", "Sair", "Exit", "Salir", "Quitter", "Beenden", "Esci", "Выход", "終了", "退出", "Çıkış" },
+                new string[] { "tip.uptodate", "Você já está na versão mais recente (v{0}).", "You are on the latest version (v{0}).", "Ya tienes la última versión (v{0}).", "Vous êtes à jour (v{0}).", "Sie sind aktuell (v{0}).", "Hai già l'ultima versione (v{0}).", "У вас последняя версия (v{0}).", "最新バージョンです (v{0})。", "已是最新版本 (v{0})。", "En son sürümdesiniz (v{0})." },
+                new string[] { "upd.title", "Atualização disponível", "Update available", "Actualización disponible", "Mise à jour disponible", "Update verfügbar", "Aggiornamento disponibile", "Доступно обновление", "アップデートがあります", "有可用更新", "Güncelleme var" },
+                new string[] { "upd.version", "versão {0}  →  {1}", "version {0}  →  {1}", "versión {0}  →  {1}", "version {0}  →  {1}", "Version {0}  →  {1}", "versione {0}  →  {1}", "версия {0}  →  {1}", "バージョン {0}  →  {1}", "版本 {0}  →  {1}", "sürüm {0}  →  {1}" },
+                new string[] { "upd.later", "Depois", "Later", "Después", "Plus tard", "Später", "Dopo", "Позже", "後で", "以后", "Sonra" },
+                new string[] { "upd.now", "Atualizar agora", "Update now", "Actualizar ahora", "Mettre à jour", "Jetzt aktualisieren", "Aggiorna ora", "Обновить", "今すぐ更新", "立即更新", "Şimdi güncelle" },
+                new string[] { "upd.again", "Tentar de novo", "Try again", "Reintentar", "Réessayer", "Erneut versuchen", "Riprova", "Повторить", "再試行", "重试", "Tekrar dene" },
+                new string[] { "upd.downloading", "Baixando a versão {0}...", "Downloading version {0}...", "Descargando la versión {0}...", "Téléchargement de la version {0}...", "Version {0} wird geladen...", "Scaricando la versione {0}...", "Загрузка версии {0}...", "バージョン {0} をダウンロード中...", "正在下载版本 {0}...", "Sürüm {0} indiriliyor..." },
+                new string[] { "upd.failed", "Não foi possível baixar agora. Tente mais tarde.", "Could not download now. Try again later.", "No se pudo descargar ahora. Inténtelo más tarde.", "Téléchargement impossible. Réessayez plus tard.", "Download fehlgeschlagen. Später erneut versuchen.", "Download non riuscito. Riprova più tardi.", "Не удалось скачать. Попробуйте позже.", "今はダウンロードできません。後でもう一度。", "暂时无法下载，请稍后重试。", "Şimdi indirilemedi. Sonra deneyin." },
+                new string[] { "upd.notes", "Melhorias e correções do Snoop WinZones.", "Improvements and fixes for Snoop WinZones.", "Mejoras y correcciones de Snoop WinZones.", "Améliorations de Snoop WinZones.", "Verbesserungen für Snoop WinZones.", "Miglioramenti di Snoop WinZones.", "Улучшения Snoop WinZones.", "Snoop WinZones の改善。", "Snoop WinZones 的改进。", "Snoop WinZones geliştirmeleri." },
+                new string[] { "t.pg", "Priority Grid", "Priority Grid", "Cuadrícula prioritaria", "Grille prioritaire", "Priority Grid", "Griglia prioritaria", "Priority Grid", "プライオリティ", "优先网格", "Öncelikli ızgara" },
+                new string[] { "t.grid", "Grade", "Grid", "Cuadrícula", "Grille", "Raster", "Griglia", "Сетка", "グリッド", "网格", "Izgara" },
+                new string[] { "t.cols", "Colunas", "Columns", "Columnas", "Colonnes", "Spalten", "Colonne", "Столбцы", "列", "列", "Sütunlar" },
+                new string[] { "t.rows", "Linhas", "Rows", "Filas", "Lignes", "Zeilen", "Righe", "Строки", "行", "行", "Satırlar" },
+                new string[] { "t.focus", "Foco", "Focus", "Enfoque", "Focus", "Fokus", "Focus", "Фокус", "フォーカス", "聚焦", "Odak" },
+                new string[] { "t.left", "Principal esquerda", "Main left", "Principal izquierda", "Principale à gauche", "Haupt links", "Principale a sinistra", "Главное слева", "メイン左", "主区在左", "Ana sol" },
+                new string[] { "t.right", "Principal direita", "Main right", "Principal derecha", "Principale à droite", "Haupt rechts", "Principale a destra", "Главное справа", "メイン右", "主区在右", "Ana sağ" },
+                new string[] { "t.canvas", "Canvas (desenhado)", "Canvas (drawn)", "Lienzo (dibujado)", "Toile (dessinée)", "Leinwand (gezeichnet)", "Tela (disegnata)", "Полотно (вручную)", "キャンバス (手描き)", "画布（手绘）", "Tuval (çizim)" },
+                new string[] { "cv.help", "Arraste para criar zonas   -   botão direito apaga uma zona   -   ENTER salva   -   ESC cancela", "Drag to create zones   -   right click deletes a zone   -   ENTER saves   -   ESC cancels", "Arrastre para crear zonas   -   clic derecho borra   -   ENTER guarda   -   ESC cancela", "Glissez pour créer des zones   -   clic droit supprime   -   ENTRÉE valide   -   ÉCHAP annule", "Ziehen erstellt Zonen   -   Rechtsklick löscht   -   ENTER speichert   -   ESC bricht ab", "Trascina per creare zone   -   clic destro elimina   -   INVIO salva   -   ESC annulla", "Тяните, чтобы создать зоны   -   ПКМ удаляет   -   ENTER сохраняет   -   ESC отмена", "ドラッグで作成   -   右クリックで削除   -   ENTER で保存   -   ESC でキャンセル", "拖拽创建区域   -   右键删除   -   ENTER 保存   -   ESC 取消", "Çizmek için sürükle   -   sağ tık siler   -   ENTER kaydeder   -   ESC iptal" },
+                new string[] { "cv.count", "zonas: {0}", "zones: {0}", "zonas: {0}", "zones : {0}", "Zonen: {0}", "zone: {0}", "зон: {0}", "ゾーン: {0}", "区域：{0}", "bölge: {0}" },
+                new string[] { "toast.canvas", "{0} zonas salvas", "{0} zones saved", "{0} zonas guardadas", "{0} zones enregistrées", "{0} Zonen gespeichert", "{0} zone salvate", "Сохранено зон: {0}", "ゾーン {0} 個を保存しました", "已保存 {0} 个区域", "{0} bölge kaydedildi" },
+                new string[] { "toast.pinned", "{0} fixado na zona {1}", "{0} pinned to zone {1}", "{0} fijado en la zona {1}", "{0} épinglé dans la zone {1}", "{0} an Zone {1} geheftet", "{0} fissato nella zona {1}", "{0} закреплён в зоне {1}", "{0} をゾーン {1} に固定しました", "{0} 已固定到区域 {1}", "{0}, {1}. bölgeye sabitlendi" },
+                new string[] { "about.body", "Zonas de encaixe para Windows, no estilo do Snoop App's.\nCtrl+Alt+Z mostra as zonas - Ctrl+Alt+1-9 encaixa - Shift+arrastar encaixa com o mouse.\n\n\nAlgoritmos de layout portados do FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Window snapping zones for Windows, in the Snoop App's style.\nCtrl+Alt+Z shows zones - Ctrl+Alt+1-9 snaps - Shift+drag snaps with the mouse.\n\n\nLayout algorithms ported from FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Zonas de acople para Windows, al estilo Snoop App's.\nCtrl+Alt+Z muestra las zonas - Ctrl+Alt+1-9 acopla - Shift+arrastrar acopla.\n\n\nAlgoritmos de FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Zones d'accroche pour Windows, style Snoop App's.\nCtrl+Alt+Z affiche les zones - Ctrl+Alt+1-9 accroche - Maj+glisser accroche.\n\n\nAlgorithmes de FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Fensterzonen für Windows im Snoop App's-Stil.\nCtrl+Alt+Z zeigt Zonen - Ctrl+Alt+1-9 ordnet an - Umschalt+Ziehen ordnet an.\n\n\nLayouts von FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Zone di aggancio per Windows, stile Snoop App's.\nCtrl+Alt+Z mostra le zone - Ctrl+Alt+1-9 aggancia - Shift+trascina aggancia.\n\n\nAlgoritmi di FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Зоны окон для Windows в стиле Snoop App's.\nCtrl+Alt+Z показывает зоны - Ctrl+Alt+1-9 устанавливает - Shift+перетаскивание.\n\n\nАлгоритмы из FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Windows 用のウィンドウゾーン（Snoop App's スタイル）。\nCtrl+Alt+Z でゾーン表示 - Ctrl+Alt+1-9 で配置 - Shift+ドラッグで配置。\n\n\nレイアウトは FancyZones (PowerToys, Microsoft - MIT) より。\n\n\n", "Windows 窗口区域（Snoop App's 风格）。\nCtrl+Alt+Z 显示区域 - Ctrl+Alt+1-9 对齐 - Shift+拖拽对齐。\n\n\n布局算法来自 FancyZones (PowerToys, Microsoft - MIT)。\n\n\n", "Windows için pencere bölgeleri (Snoop App's tarzı).\nCtrl+Alt+Z bölgeleri gösterir - Ctrl+Alt+1-9 yerleştirir - Shift+sürükle yerleştirir.\n\n\nDüzenler FancyZones (PowerToys, Microsoft - MIT) temellidir.\n\n\n" },
+                new string[] { "toast.unpinned", "{0} desafixado", "{0} unpinned", "{0} ya no está fijado", "{0} déépinglé", "{0} gelöst", "{0} rimosso", "{0} откреплён", "{0} の固定を解除しました", "{0} 已取消固定", "{0} sabitlemesi kaldırıldı" },
+            };
+            Dictionary<string, string[]> d = new Dictionary<string, string[]>(rows.Length);
+            foreach (string[] r in rows) d[r[0]] = new string[] { r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10] };
+            return d;
+        }
+    }
     // ultima posicao conhecida de uma janela (retangulo normalizado 0..10000 no monitor)
     internal class Placement
     {
@@ -764,6 +882,7 @@ namespace SnoopWinZones
         public List<Pin> Pins = new List<Pin>();
         public List<Placement> Positions = new List<Placement>();
         public bool RememberPositions = true;
+        public string Language = "";
         private string _path;
 
         public Placement FindPlacement(string exe)
@@ -890,6 +1009,10 @@ namespace SnoopWinZones
                     {
                         RememberPositions = p[2] != "0";
                     }
+                    else if (p.Length >= 3 && p[0] == "SETTING" && p[1] == "lang")
+                    {
+                        Language = p[2];
+                    }
                 }
             }
             catch { }
@@ -910,6 +1033,7 @@ namespace SnoopWinZones
                 foreach (Placement pl in Positions)
                     lines.Add("POS\t" + pl.Device + "\t" + pl.R.X + "\t" + pl.R.Y + "\t" + pl.R.Width + "\t" + pl.R.Height + "\t" + pl.Exe);
                 lines.Add("SETTING\tremember\t" + (RememberPositions ? "1" : "0"));
+                lines.Add("SETTING\tlang\t" + (Language.Length == 0 ? Lang.SystemDefault() : Language));
                 File.WriteAllLines(_path, lines.ToArray(), Encoding.UTF8);
             }
             catch { }
@@ -1320,8 +1444,8 @@ namespace SnoopWinZones
             using (Font f = new Font("Segoe UI", 13f))
             using (SolidBrush tb = new SolidBrush(Color.White))
             {
-                g.DrawString("Arraste para criar zonas   -   botao direito apaga uma zona   -   ENTER salva   -   ESC cancela", f, tb, 40, 30);
-                g.DrawString("zonas: " + _zones.Count, f, tb, 40, 60);
+                g.DrawString(Lang.T("cv.help"), f, tb, 40, 30);
+                g.DrawString(Lang.F("cv.count", _zones.Count), f, tb, 40, 60);
             }
         }
 
@@ -1351,6 +1475,8 @@ namespace SnoopWinZones
         private readonly Config _cfg;
         private readonly Func<Mon, bool> _editZones;
         private readonly Action _checkUpdates;
+        private Action _reopen;
+        private readonly SNCombo _cmbLang;
         private readonly SNCombo _cmbMon;
         private readonly SNCombo _cmbType;
         private readonly SNNum _numN;
@@ -1362,14 +1488,14 @@ namespace SnoopWinZones
         private string _status = "";
 
         private static readonly string[] Types = { "prioritygrid", "grid", "cols", "rows", "focus", "mainleft", "mainright", "canvas" };
-        private static readonly string[] TypeNames = { "Priority Grid", "Grade", "Colunas", "Linhas", "Foco", "Principal esquerda", "Principal direita", "Canvas (desenhado)" };
 
         private static readonly Rectangle CardA = new Rectangle(16, 104, W - 32, 148);
         private static readonly Rectangle CardB = new Rectangle(16, 264, W - 32, 252);
         private static readonly Rectangle CardC = new Rectangle(16, 528, W - 32, 100);
 
-        public ConfigForm(List<Mon> mons, Config cfg, Func<Mon, bool> editZones, Action checkUpdates)
+        public ConfigForm(List<Mon> mons, Config cfg, Func<Mon, bool> editZones, Action checkUpdates, Action reopen)
         {
+            _reopen = reopen;
             _mons = mons;
             _cfg = cfg;
             _editZones = editZones;
@@ -1399,13 +1525,13 @@ namespace SnoopWinZones
             foreach (Mon m in mons)
             {
                 _items.Add(m);
-                _cmbMon.Items.Add("Monitor " + (_items.Count) + "   \u00b7   " + m.Bounds.Width + " x " + m.Bounds.Height + (m.Primary ? "  (principal)" : ""));
+                _cmbMon.Items.Add(Lang.F("m.monitor", _items.Count) + "   \u00b7   " + m.Bounds.Width + " x " + m.Bounds.Height + (m.Primary ? "  (" + Lang.T("principal") + ")" : ""));
             }
             if (_cmbMon.Items.Count > 0) _cmbMon.SelectedIndex = 0;
 
             _cmbType = new SNCombo();
             _cmbType.Bounds = new Rectangle(490, 138, 182, 36);
-            foreach (string s in TypeNames) _cmbType.Items.Add(s);
+            foreach (string s in Lang.TypeNames()) _cmbType.Items.Add(s);
 
             _numN = new SNNum();
             _numN.Bounds = new Rectangle(94, 186, 92, 36);
@@ -1429,40 +1555,54 @@ namespace SnoopWinZones
                 catch { }
             });
 
+            _cmbLang = new SNCombo();
+            _cmbLang.Bounds = new Rectangle(452, 26, 172, 36);
+            foreach (string n in Lang.Names) _cmbLang.Items.Add(n);
+            _cmbLang.SelectedIndex = Math.Max(0, Array.IndexOf(Lang.Codes, Lang.Current));
+            _cmbLang.SelectedIndexChanged += new EventHandler(delegate(object s, EventArgs e)
+            {
+                if (_cmbLang.SelectedIndex < 0) return;
+                _cfg.Language = Lang.Codes[_cmbLang.SelectedIndex];
+                Lang.Set(_cfg.Language);
+                _cfg.Save();
+                Close();
+                if (_reopen != null) _reopen();
+            });
+
             _chkMemory = new SNCheck();
-            _chkMemory.Bounds = new Rectangle(32, 560, 42, 22);
+            _chkMemory.Bounds = new Rectangle(32, 554, 42, 22);
             _chkMemory.Checked = cfg.RememberPositions;
             _chkMemory.CheckedChanged += new EventHandler(delegate(object s, EventArgs e)
             {
                 _cfg.RememberPositions = _chkMemory.Checked;
                 _cfg.Save();
-                _status = _chkMemory.Checked ? "As janelas vao reabrir onde voce deixou." : "As janelas abrem no lugar padrao do programa.";
+                _status = Lang.T(_chkMemory.Checked ? "s.rememberon" : "s.rememberoff");
                 Invalidate();
             });
 
             SNButton update = new SNButton();
-            update.Text = "Verificar atualiza\u00e7\u00f5es";
+            update.Text = Lang.T("checkupd");
             update.Bounds = new Rectangle(330, 554, 180, 34);
             update.Click += new EventHandler(delegate(object s, EventArgs e)
             {
-                _status = "Procurando versao nova...";
+                _status = Lang.T("s.checking");
                 Invalidate();
                 if (_checkUpdates != null) _checkUpdates();
             });
 
             SNButton forget = new SNButton();
-            forget.Text = "Esquecer posi\u00e7\u00f5es";
+            forget.Text = Lang.T("forget");
             forget.Ghost = true;
             forget.Bounds = new Rectangle(518, 554, 168, 34);
             forget.Click += new EventHandler(delegate(object s, EventArgs e)
             {
                 _cfg.ForgetAllPositions();
-                _status = "Posicoes esquecidas: as janelas voltam a abrir no lugar padrao.";
+                _status = Lang.T("s.forgot");
                 Invalidate();
             });
 
             SNButton edit = new SNButton();
-            edit.Text = "Editar zonas";
+            edit.Text = Lang.T("editzones");
             edit.Bounds = new Rectangle(32, 644, 150, 38);
             edit.Click += new EventHandler(delegate(object s, EventArgs e)
             {
@@ -1472,25 +1612,27 @@ namespace SnoopWinZones
             });
 
             SNButton save = new SNButton();
-            save.Text = "Salvar";
+            save.Text = Lang.T("save");
             save.Accent = true;
             save.Bounds = new Rectangle(438, 644, 110, 38);
             save.Click += new EventHandler(Save_Click);
 
             SNButton closeBtn = new SNButton();
-            closeBtn.Text = "Fechar";
+            closeBtn.Text = Lang.T("close");
             closeBtn.Ghost = true;
             closeBtn.Bounds = new Rectangle(556, 644, 116, 38);
             closeBtn.Click += new EventHandler(delegate(object s, EventArgs e) { Close(); });
 
             Controls.Add(close);
             Controls.Add(_cmbMon);
+            Controls.Add(_cmbLang);
             Controls.Add(_cmbType);
             Controls.Add(_numN);
             Controls.Add(_numGap);
             Controls.Add(_numMargin);
             Controls.Add(_preview);
             Controls.Add(_chkMemory);
+            Controls.Add(_cmbLang);
             Controls.Add(update);
             Controls.Add(forget);
             Controls.Add(edit);
@@ -1598,7 +1740,7 @@ namespace SnoopWinZones
             Mon m = SelectedMon();
             if (m == null) return;
             _cfg.Set(m.Device, Current());
-            _status = "Layout salvo para " + m.Device + ".";
+            _status = Lang.F("s.saved", m.Device);
             _preview.Invalidate();
             Invalidate();
         }
@@ -1634,27 +1776,28 @@ namespace SnoopWinZones
             }
             using (Font fs = new Font("Segoe UI", 8.5f))
             using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                Draw.Text(g, "Snoop App's  \u00b7  zonas de encaixe  \u00b7  v" + Brand.Version, fs, Brand.Muted, new Rectangle(96, 50, 420, 20), sf);
+                Draw.Text(g, "Snoop App's  \u00b7  " + Lang.T("title") + "  \u00b7  v" + Brand.Version, fs, Brand.Muted, new Rectangle(96, 50, 520, 20), sf);
 
-            Card(g, CardA, "MONITOR E LAYOUT");
-            Card(g, CardB, "PR\u00c9VIA");
-            Card(g, CardC, "OP\u00c7\u00d5ES");
+            Card(g, CardA, Lang.T("c.layout"));
+            Card(g, CardB, Lang.T("c.preview"));
+            Card(g, CardC, Lang.T("c.options"));
 
             using (Font fl = new Font("Segoe UI", 8.5f))
             using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
             {
-                Draw.Text(g, "Monitor", fl, Brand.Muted, new Rectangle(32, 146, 80, 20), sf);
-                Draw.Text(g, "Layout", fl, Brand.Muted, new Rectangle(424, 146, 60, 20), sf);
-                Draw.Text(g, "Zonas", fl, Brand.Muted, new Rectangle(32, 194, 60, 20), sf);
-                Draw.Text(g, "Espa\u00e7o", fl, Brand.Muted, new Rectangle(200, 194, 60, 20), sf);
-                Draw.Text(g, "Borda", fl, Brand.Muted, new Rectangle(368, 194, 58, 20), sf);
-                Draw.Text(g, "Lembrar onde a janela foi arrastada", fl, Brand.Text, new Rectangle(84, 559, 240, 24), sf);
+                Draw.Text(g, Lang.T("monitor"), fl, Brand.Muted, new Rectangle(32, 146, 80, 20), sf);
+                Draw.Text(g, Lang.T("layout"), fl, Brand.Muted, new Rectangle(424, 146, 60, 20), sf);
+                Draw.Text(g, Lang.T("zones"), fl, Brand.Muted, new Rectangle(32, 194, 60, 20), sf);
+                Draw.Text(g, Lang.T("gap"), fl, Brand.Muted, new Rectangle(200, 194, 60, 20), sf);
+                Draw.Text(g, Lang.T("border"), fl, Brand.Muted, new Rectangle(368, 194, 58, 20), sf);
+                Draw.Text(g, Lang.T("remember"), fl, Brand.Text, new Rectangle(84, 559, 240, 24), sf);
+                Draw.Text(g, Lang.T("language"), fl, Brand.Muted, new Rectangle(378, 35, 68, 20), sf);
             }
 
             using (Font fs = new Font("Segoe UI", 8f))
             using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
             {
-                Draw.Text(g, _cfg.Positions.Count + " posi\u00e7\u00e3o(\u00f5es) lembrada(s)", fs, Brand.Muted, new Rectangle(32, 598, 290, 20), sf);
+                Draw.Text(g, Lang.F("m.remembered", _cfg.Positions.Count), fs, Brand.Muted, new Rectangle(32, 598, 290, 20), sf);
                 if (_status.Length > 0)
                     Draw.Text(g, _status, fs, Brand.AccentLight, new Rectangle(330, 598, 358, 20), sf);
             }
@@ -1871,7 +2014,7 @@ namespace SnoopWinZones
 
         public UpdateForm()
         {
-            Text = "Atualizacao - " + Brand.Name;
+            Text = Lang.T("upd.title") + " - " + Brand.Name;
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(470, 268);
@@ -1884,13 +2027,13 @@ namespace SnoopWinZones
             try { Region = new Region(Draw.Round(new Rectangle(0, 0, 470, 268), 16)); } catch { }
 
             _btnLater = new SNButton();
-            _btnLater.Text = "Depois";
+            _btnLater.Text = Lang.T("upd.later");
             _btnLater.Ghost = true;
             _btnLater.Bounds = new Rectangle(196, 210, 110, 38);
             _btnLater.Click += new EventHandler(delegate(object s, EventArgs e) { Close(); });
 
             _btnGo = new SNButton();
-            _btnGo.Text = "Atualizar agora";
+            _btnGo.Text = Lang.T("upd.now");
             _btnGo.Accent = true;
             _btnGo.Bounds = new Rectangle(316, 210, 134, 38);
             _btnGo.Click += new EventHandler(delegate(object s, EventArgs e) { StartDownload(); });
@@ -1909,7 +2052,7 @@ namespace SnoopWinZones
             _started = true;
             _btnGo.Enabled = false;
             _btnLater.Enabled = false;
-            _msg = "Baixando a versao " + Updater.Latest + "...";
+            _msg = Lang.F("upd.downloading", Updater.Latest);
             Updater.BeginDownload();
             Invalidate();
         }
@@ -1922,10 +2065,10 @@ namespace SnoopWinZones
                 if (Updater.DownloadFailed)
                 {
                     _started = false;
-                    _msg = "Nao foi possivel baixar agora. Tente mais tarde.";
+                    _msg = Lang.T("upd.failed");
                     _btnGo.Enabled = true;
                     _btnLater.Enabled = true;
-                    _btnGo.Text = "Tentar de novo";
+                    _btnGo.Text = Lang.T("upd.again");
                 }
                 Invalidate();
             }
@@ -1961,10 +2104,10 @@ namespace SnoopWinZones
 
             using (Font ft = new Font("Segoe UI Semibold", 12.5f))
             using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                Draw.Text(g, "Atualizacao disponivel", ft, Brand.Text, new Rectangle(88, 28, 340, 26), sf);
+                Draw.Text(g, Lang.T("upd.title"), ft, Brand.Text, new Rectangle(88, 28, 340, 26), sf);
             using (Font fs = new Font("Segoe UI", 9f))
             using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
-                Draw.Text(g, "versao " + Brand.Version + "  \u2192  " + Updater.Latest, fs, Brand.AccentLight, new Rectangle(88, 54, 340, 22), sf);
+                Draw.Text(g, Lang.F("upd.version", Brand.Version, Updater.Latest), fs, Brand.AccentLight, new Rectangle(88, 54, 340, 22), sf);
 
             using (Font fs = new Font("Segoe UI", 8.5f))
             using (StringFormat sf = new StringFormat())
@@ -1973,7 +2116,7 @@ namespace SnoopWinZones
                 sf.LineAlignment = StringAlignment.Near;
                 sf.Trimming = StringTrimming.EllipsisWord;
                 string notes = Updater.Notes;
-                if (notes == null || notes.Length == 0) notes = "Melhorias e correcoes do Snoop WinZones.";
+                if (notes == null || notes.Length == 0) notes = Lang.T("upd.notes");
                 if (notes.Length > 240) notes = notes.Substring(0, 240) + "...";
                 Draw.Text(g, notes, fs, Brand.Muted, new Rectangle(30, 92, Width - 60, 74), sf);
             }
@@ -2044,6 +2187,8 @@ namespace SnoopWinZones
         private bool _manualUpdate;
         private DateTime _placedReset = DateTime.Now;
 
+        private ContextMenuStrip _menu;
+
         private void Log(string s) { Program.Log(s); }
 
         public App()
@@ -2058,6 +2203,8 @@ namespace SnoopWinZones
             }
             catch { }
             _cfg = new Config(cfgPath);
+            if (_cfg.Language == null || _cfg.Language.Length == 0) _cfg.Language = Lang.SystemDefault();
+            Lang.Set(_cfg.Language);
             _mons = Monitors.All();
 
             _msg = new MsgWindow();
@@ -2083,22 +2230,10 @@ namespace SnoopWinZones
             _tray.Icon = Brand.AppIcon();
             _tray.Text = Brand.Name + " (Ctrl+Alt+Z)";
             _tray.Visible = true;
-            ContextMenuStrip menu = new ContextMenuStrip();
-            menu.BackColor = Brand.Card;
-            menu.ForeColor = Brand.Text;
-            menu.RenderMode = ToolStripRenderMode.System;
-            menu.Font = new Font("Segoe UI", 9f);
-            menu.Items.Add("Mostrar zonas (Ctrl+Alt+Z)", null, new EventHandler(delegate(object s, EventArgs e) { ShowOverlay(Overlay.ModePick); }));
-            menu.Items.Add("Configurar layout (Ctrl+Alt+C)", null, new EventHandler(delegate(object s, EventArgs e) { OpenConfig(); }));
-            menu.Items.Add("Reaplicar janelas fixadas (Ctrl+Alt+R)", null, new EventHandler(delegate(object s, EventArgs e) { ReapplyAll(); }));
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Verificar atualiza\u00e7\u00f5es", null, new EventHandler(delegate(object s, EventArgs e) { CheckUpdatesNow(); }));
-            menu.Items.Add("Sobre o " + Brand.Name, null, new EventHandler(delegate(object s, EventArgs e) { About(); }));
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Sair", null, new EventHandler(delegate(object s, EventArgs e) { Quit(); }));
+            ContextMenuStrip menu = BuildMenu();
+            _menu = menu;
             _tray.ContextMenuStrip = menu;
             _tray.DoubleClick += new EventHandler(delegate(object s, EventArgs e) { ShowOverlay(Overlay.ModePick); });
-
             _timer = new System.Windows.Forms.Timer();
             _timer.Interval = 900;
             _timer.Tick += new EventHandler(delegate(object s, EventArgs e)
@@ -2262,18 +2397,58 @@ namespace SnoopWinZones
             }
             else if (manual)
             {
-                _tray.ShowBalloonTip(3000, Brand.Name, "Voce ja esta na versao mais recente (v" + Brand.Version + ").", ToolTipIcon.Info);
+                _tray.ShowBalloonTip(3000, Brand.Name, Lang.F("tip.uptodate", Brand.Version), ToolTipIcon.Info);
             }
+        }
+
+        private ContextMenuStrip BuildMenu()
+        {
+            ContextMenuStrip menu = new ContextMenuStrip();
+            menu.BackColor = Brand.Card;
+            menu.ForeColor = Brand.Text;
+            menu.RenderMode = ToolStripRenderMode.System;
+            menu.Font = new Font("Segoe UI", 9f);
+            menu.Items.Add(Lang.T("menu.config"), null, new EventHandler(delegate(object s, EventArgs e) { OpenConfig(); }));
+            menu.Items.Add(Lang.T("menu.reapply"), null, new EventHandler(delegate(object s, EventArgs e) { ReapplyAll(); }));
+            menu.Items.Add(new ToolStripSeparator());
+            ToolStripMenuItem langMenu = new ToolStripMenuItem(Lang.T("language"));
+            for (int i = 0; i < Lang.Codes.Length; i++)
+            {
+                string code = Lang.Codes[i];
+                ToolStripMenuItem it = new ToolStripMenuItem(Lang.Names[i]);
+                it.Checked = code == Lang.Current;
+                it.Click += new EventHandler(delegate(object s, EventArgs e) { SetLanguage(code); });
+                langMenu.DropDownItems.Add(it);
+            }
+            menu.Items.Add(langMenu);
+            menu.Items.Add(Lang.T("menu.updates"), null, new EventHandler(delegate(object s, EventArgs e) { CheckUpdatesNow(); }));
+            menu.Items.Add(Lang.F("menu.about", Brand.Name), null, new EventHandler(delegate(object s, EventArgs e) { About(); }));
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(Lang.T("menu.exit"), null, new EventHandler(delegate(object s, EventArgs e) { Quit(); }));
+            return menu;
+        }
+        private void SetLanguage(string code)
+        {
+            try
+            {
+                _cfg.Language = Lang.Normalize(code);
+                Lang.Set(_cfg.Language);
+                _cfg.Save();
+                Log("idioma " + Lang.Current);
+                // recria o menu do tray no novo idioma
+                if (_menu != null) { _tray.ContextMenuStrip = null; _menu.Dispose(); _menu = null; }
+                ContextMenuStrip menu = BuildMenu();
+                _tray.ContextMenuStrip = menu;
+                _menu = menu;
+                _tray.Text = Brand.Name + " (Ctrl+Alt+Z)";
+            }
+            catch (Exception ex) { Log("lang err " + ex.Message); }
         }
 
         private void About()
         {
-            string text = Brand.Name + "  v" + Brand.Version + "\n\n" +
-                "Zonas de encaixe para Windows, no estilo do Snoop App's.\n" +
-                "Ctrl+Alt+Z mostra as zonas - Ctrl+Alt+1-9 encaixa - Shift+arrastar encaixa com o mouse.\n\n" +
-                "Algoritmos de layout portados do FancyZones (PowerToys, Microsoft - MIT).\n" +
-                Brand.Site;
-            MessageBox.Show(text, "Sobre o " + Brand.Name, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            string text = Brand.Name + "  v" + Brand.Version + "\n\n" + Lang.T("about.body") + "\n" + Brand.Site;
+            MessageBox.Show(text, Lang.F("menu.about", Brand.Name), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void OpenConfig()
@@ -2281,11 +2456,24 @@ namespace SnoopWinZones
             try
             {
                 _mons = Monitors.All();
-                ConfigForm f = new ConfigForm(_mons, _cfg, new Func<Mon, bool>(OpenCanvasEditor), new Action(CheckUpdatesNow));
+                ConfigForm f = new ConfigForm(_mons, _cfg, new Func<Mon, bool>(OpenCanvasEditor), new Action(CheckUpdatesNow), new Action(ReopenAfterLanguageChange));
                 f.Show();
                 f.Activate();
             }
             catch (Exception ex) { Log("config err " + ex.Message); }
+        }
+
+        private void ReopenAfterLanguageChange()
+        {
+            try
+            {
+                Log("idioma " + Lang.Current);
+                if (_menu != null) { _tray.ContextMenuStrip = null; _menu.Dispose(); _menu = null; }
+                _menu = BuildMenu();
+                _tray.ContextMenuStrip = _menu;
+            }
+            catch (Exception ex) { Log("lang menu err " + ex.Message); }
+            OpenConfig();
         }
 
         private bool OpenCanvasEditor(Mon m)
@@ -2309,7 +2497,7 @@ namespace SnoopWinZones
                     nz.N = nz.Canvas.Count < 1 ? 1 : nz.Canvas.Count;
                     _cfg.Set(m.Device, nz);
                     Log("canvas saved zones=" + nz.Canvas.Count + " device=" + m.Device);
-                    if (_tray != null) _tray.ShowBalloonTip(2000, "Zonas", nz.Canvas.Count + " zonas salvas", ToolTipIcon.Info);
+                    if (_tray != null) _tray.ShowBalloonTip(2000, Brand.Name, Lang.F("toast.canvas", nz.Canvas.Count), ToolTipIcon.Info);
                 });
                 o.Show();
                 o.Activate();
@@ -2335,11 +2523,11 @@ namespace SnoopWinZones
             if (existing != null && existing.Zone == zone)
             {
                 _cfg.Unpin(exe);
-                _tray.ShowBalloonTip(2000, "Zonas", exe + " desafixado", ToolTipIcon.Info);
+                _tray.ShowBalloonTip(2000, Brand.Name, Lang.F("toast.unpinned", exe), ToolTipIcon.Info);
                 return;
             }
             _cfg.PinExe(exe, m.Device, zone);
-            _tray.ShowBalloonTip(2000, "Zonas", exe + " fixado na zona " + (zone + 1), ToolTipIcon.Info);
+            _tray.ShowBalloonTip(2000, Brand.Name, Lang.F("toast.pinned", exe, zone + 1), ToolTipIcon.Info);
         }
 
         private void ReapplyAll()
