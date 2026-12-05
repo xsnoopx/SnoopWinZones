@@ -1,12 +1,14 @@
 # Snoop WinZones
 
-Zonas de encaixe para Windows no estilo do **Snoop App's** — arraste uma janela (com **Shift**) ou aperte **Ctrl+Alt+1-9** e ela encaixa na zona.
+Zonas de encaixe para Windows no estilo do **Snoop App's** — arraste uma janela (com **Shift**, ou só arrastando se ligar o *encaixe automático*) ou aperte **Ctrl+Alt+1-9** e ela encaixa na zona.
 
 ![Snoop WinZones](assets/logo-256.png)
 
 ## Recursos
 
-- Layouts: **Priority Grid** (padrão), Grade, Colunas, Linhas, Foco, Principal esquerda/direita e **Canvas** (zonas desenhadas com o mouse).
+- Layouts: **Priority Grid** (padrão), Grade, Colunas, Linhas, Foco, Principal esquerda/direita e **Custom** (zonas desenhadas com o mouse).
+- **Encaixe só arrastando**: opção na configuração para dispensar o Shift — arraste e solte a janela sobre a zona.
+- **Editor de zonas customizadas**: desenhe zonas arrastando, mova e redimensione com precisão (setas = 10 px, Shift = 1 px), duplique com **Ctrl+D** ou pelo botão *Nova zona*, ímã nas bordas (segure **Alt** para soltar), **Ctrl+Z** desfaz, **ENTER** salva e **ESC** sai. O desenho é salvo por monitor e continua lá ao reabrir.
 - De 1 a 16 zonas, espaço entre zonas e borda configuráveis por monitor.
 - **Memoriza onde a janela foi arrastada**: ao reabrir, o programa volta no mesmo lugar até você arrastar para outro.
 - **Janelas fixadas** (Ctrl+Alt+P) voltam à zona depois de maximizar, minimizar ou reiniciar o app.
@@ -21,7 +23,8 @@ Zonas de encaixe para Windows no estilo do **Snoop App's** — arraste uma janel
 | --- | --- |
 | Ctrl+Alt+Z | mostra as zonas |
 | Ctrl+Alt+1-9 | encaixa a janela ativa na zona n |
-| Shift + arrastar | encaixa na zona sob o mouse ao soltar |
+| Shift + arrastar | encaixa na zona sob o mouse ao soltar (ou sem Shift, com o encaixe automático ligado) |
+| Ctrl+D / Ctrl+Z / Ctrl+N | no editor de zonas: duplica, desfaz, nova zona |
 | Ctrl+Alt+P | fixa/desafixa a janela ativa |
 | Ctrl+Alt+R | reaplica as janelas fixadas |
 | Ctrl+Alt+C | abre a configuração (inclui o seletor de idioma) |

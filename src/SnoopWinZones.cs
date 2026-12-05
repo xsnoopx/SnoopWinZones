@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.2";
+        public const string Version = "1.0.3";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -855,9 +855,16 @@ namespace SnoopWinZones
                 new string[] { "t.focus", "Foco", "Focus", "Enfoque", "Focus", "Fokus", "Focus", "Фокус", "フォーカス", "聚焦", "Odak" },
                 new string[] { "t.left", "Principal esquerda", "Main left", "Principal izquierda", "Principale à gauche", "Haupt links", "Principale a sinistra", "Главное слева", "メイン左", "主区在左", "Ana sol" },
                 new string[] { "t.right", "Principal direita", "Main right", "Principal derecha", "Principale à droite", "Haupt rechts", "Principale a destra", "Главное справа", "メイン右", "主区在右", "Ana sağ" },
-                new string[] { "t.canvas", "Canvas (desenhado)", "Canvas (drawn)", "Lienzo (dibujado)", "Toile (dessinée)", "Leinwand (gezeichnet)", "Tela (disegnata)", "Полотно (вручную)", "キャンバス (手描き)", "画布（手绘）", "Tuval (çizim)" },
-                new string[] { "cv.help", "Arraste para criar zonas   -   botão direito apaga uma zona   -   ENTER salva   -   ESC cancela", "Drag to create zones   -   right click deletes a zone   -   ENTER saves   -   ESC cancels", "Arrastre para crear zonas   -   clic derecho borra   -   ENTER guarda   -   ESC cancela", "Glissez pour créer des zones   -   clic droit supprime   -   ENTRÉE valide   -   ÉCHAP annule", "Ziehen erstellt Zonen   -   Rechtsklick löscht   -   ENTER speichert   -   ESC bricht ab", "Trascina per creare zone   -   clic destro elimina   -   INVIO salva   -   ESC annulla", "Тяните, чтобы создать зоны   -   ПКМ удаляет   -   ENTER сохраняет   -   ESC отмена", "ドラッグで作成   -   右クリックで削除   -   ENTER で保存   -   ESC でキャンセル", "拖拽创建区域   -   右键删除   -   ENTER 保存   -   ESC 取消", "Çizmek için sürükle   -   sağ tık siler   -   ENTER kaydeder   -   ESC iptal" },
+                new string[] { "t.canvas", "Custom (editável)", "Custom (editable)", "Personalizado (editable)", "Personnalisé (modifiable)", "Eigene (bearbeitbar)", "Personalizzato (modificabile)", "Своя схема (правка)", "カスタム (編集可)", "自定义（可编辑）", "Özel (düzenlenebilir)" },
+                new string[] { "cv.help", "Arraste para criar   ·   arraste uma zona para mover   ·   alças redimensionam   ·   setas: 10 px (Shift: 1 px)   ·   Delete apaga   ·   Ctrl+Z desfaz   ·   Alt solta o ímã   ·   ENTER salva   ·   ESC sai", "Drag to create   ·   drag a zone to move   ·   handles resize   ·   arrows: 10 px (Shift: 1 px)   ·   Delete removes   ·   Ctrl+Z undoes   ·   Alt frees the magnet   ·   ENTER saves   ·   ESC exits", "Arrastre para crear   ·   arrastre una zona para mover   ·   las asas redimensionan   ·   flechas: 10 px (Shift: 1 px)   ·   Supr borra   ·   Ctrl+Z deshace   ·   Alt libera el imán   ·   ENTER guarda   ·   ESC sale", "Glissez pour créer   ·   glissez une zone pour la déplacer   ·   les poignées redimensionnent   ·   flèches : 10 px (Maj : 1 px)   ·   Suppr efface   ·   Ctrl+Z annule   ·   Alt libère l'aimant   ·   ENTRÉE valide   ·   ÉCHAP quitte", "Ziehen erstellt   ·   Zone ziehen zum Verschieben   ·   Griffe skalieren   ·   Pfeile: 10 px (Umschalt: 1 px)   ·   Entf löscht   ·   Ctrl+Z rückgängig   ·   Alt löst den Magneten   ·   ENTER speichert   ·   ESC beendet", "Trascina per creare   ·   trascina una zona per spostarla   ·   le maniglie ridimensionano   ·   frecce: 10 px (Shift: 1 px)   ·   Canc elimina   ·   Ctrl+Z annulla   ·   Alt libera il magnete   ·   INVIO salva   ·   ESC esce", "Тяните, чтобы создать   ·   тяните зону, чтобы переместить   ·   маркеры меняют размер   ·   стрелки: 10 px (Shift: 1 px)   ·   Del удаляет   ·   Ctrl+Z отменяет   ·   Alt отключает магнит   ·   ENTER сохраняет   ·   ESC выход", "ドラッグで作成   ·   ゾーンをドラッグで移動   ·   ハンドルでサイズ変更   ·   矢印: 10 px (Shift: 1 px)   ·   Delete 削除   ·   Ctrl+Z 元に戻す   ·   Alt で吸着解除   ·   ENTER 保存   ·   ESC 終了", "拖拽创建   ·   拖动区域移动   ·   拖动手柄缩放   ·   方向键：10 px（Shift：1 px）   ·   Delete 删除   ·   Ctrl+Z 撤销   ·   Alt 取消吸附   ·   ENTER 保存   ·   ESC 退出", "Sürükle oluştur   ·   bölgeyi sürükle taşı   ·   tutamaçlar boyutlandırır   ·   oklar: 10 px (Shift: 1 px)   ·   Delete siler   ·   Ctrl+Z geri alır   ·   Alt mıknatısı bırakır   ·   ENTER kaydeder   ·   ESC çıkar" },
                 new string[] { "cv.count", "zonas: {0}", "zones: {0}", "zonas: {0}", "zones : {0}", "Zonen: {0}", "zone: {0}", "зон: {0}", "ゾーン: {0}", "区域：{0}", "bölge: {0}" },
+                new string[] { "cv.hud", "EDITAR ZONAS PERSONALIZADAS", "EDIT CUSTOM ZONES", "EDITAR ZONAS PERSONALIZADAS", "MODIFIER LES ZONES PERSONNALISÉES", "EIGENE ZONEN BEARBEITEN", "MODIFICA LE ZONE PERSONALIZZATE", "ПРАВКА СВОЕЙ СХЕМЫ", "カスタムゾーンを編集", "编辑自定义区域", "ÖZEL BÖLGELERİ DÜZENLE" },
+                new string[] { "cv.undo", "Desfazer", "Undo", "Deshacer", "Annuler", "Rückgängig", "Annulla", "Отменить", "元に戻す", "撤销", "Geri al" },
+                new string[] { "cv.clear", "Limpar", "Clear", "Limpiar", "Effacer", "Leeren", "Svuota", "Очистить", "クリア", "清空", "Temizle" },
+                new string[] { "cv.new", "Nova zona", "New zone", "Nueva zona", "Nouvelle zone", "Neue Zone", "Nuova zona", "Новая зона", "ゾーンを追加", "新建区域", "Yeni bölge" },
+                new string[] { "c.dragsnap", "Encaixar só arrastando (sem Shift)", "Snap by just dragging (no Shift)", "Acoplar solo arrastrando (sin Shift)", "Aligner en glissant (sans Maj)", "Nur beim Ziehen einrasten (ohne Umschalt)", "Aggancia solo trascinando (senza Shift)", "Прилипание перетаскиванием (без Shift)", "ドラッグだけでスナップ（Shift 不要）", "仅拖动即可吸附（无需 Shift）", "Sürükleyerek yapıştır (Shift'siz)" },
+                new string[] { "s.dragsnapon", "Encaixe automático ligado: arraste a janela e solte sobre a zona.", "Auto snap on: drag a window and drop it on a zone.", "Acople automático activado: arrastra y suelta sobre la zona.", "Alignement auto activé : glissez et déposez sur la zone.", "Auto-Einrasten an: Fenster ziehen und auf der Zone loslassen.", "Aggancio automatico attivo: trascina e rilascia sulla zona.", "Автоприлипание включено: перетащите окно на зону.", "自動スナップ ON：ウィンドウをドラッグしてゾーンで離す", "自动吸附已开启：拖动窗口并放到区域上", "Otomatik yerleştirme açık: pencereyi sürükleyip bölgeye bırakın." },
+                new string[] { "s.dragsnapoff", "Encaixe automático desligado: use Shift + arrastar.", "Auto snap off: use Shift + drag.", "Acople automático desactivado: usa Shift + arrastrar.", "Alignement auto désactivé : utilisez Maj + glisser.", "Auto-Einrasten aus: Shift + Ziehen verwenden.", "Aggancio automatico disattivo: usa Shift + trascina.", "Автоприлипание выкл.: Shift + перетаскивание.", "自動スナップ OFF：Shift + ドラッグを使用", "自动吸附已关闭：使用 Shift + 拖动", "Otomatik yerleştirme kapalı: Shift + sürükle." },
                 new string[] { "toast.canvas", "{0} zonas salvas", "{0} zones saved", "{0} zonas guardadas", "{0} zones enregistrées", "{0} Zonen gespeichert", "{0} zone salvate", "Сохранено зон: {0}", "ゾーン {0} 個を保存しました", "已保存 {0} 个区域", "{0} bölge kaydedildi" },
                 new string[] { "toast.pinned", "{0} fixado na zona {1}", "{0} pinned to zone {1}", "{0} fijado en la zona {1}", "{0} épinglé dans la zone {1}", "{0} an Zone {1} geheftet", "{0} fissato nella zona {1}", "{0} закреплён в зоне {1}", "{0} をゾーン {1} に固定しました", "{0} 已固定到区域 {1}", "{0}, {1}. bölgeye sabitlendi" },
                 new string[] { "about.body", "Zonas de encaixe para Windows, no estilo do Snoop App's.\nCtrl+Alt+Z mostra as zonas - Ctrl+Alt+1-9 encaixa - Shift+arrastar encaixa com o mouse.\n\n\nAlgoritmos de layout portados do FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Window snapping zones for Windows, in the Snoop App's style.\nCtrl+Alt+Z shows zones - Ctrl+Alt+1-9 snaps - Shift+drag snaps with the mouse.\n\n\nLayout algorithms ported from FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Zonas de acople para Windows, al estilo Snoop App's.\nCtrl+Alt+Z muestra las zonas - Ctrl+Alt+1-9 acopla - Shift+arrastrar acopla.\n\n\nAlgoritmos de FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Zones d'accroche pour Windows, style Snoop App's.\nCtrl+Alt+Z affiche les zones - Ctrl+Alt+1-9 accroche - Maj+glisser accroche.\n\n\nAlgorithmes de FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Fensterzonen für Windows im Snoop App's-Stil.\nCtrl+Alt+Z zeigt Zonen - Ctrl+Alt+1-9 ordnet an - Umschalt+Ziehen ordnet an.\n\n\nLayouts von FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Zone di aggancio per Windows, stile Snoop App's.\nCtrl+Alt+Z mostra le zone - Ctrl+Alt+1-9 aggancia - Shift+trascina aggancia.\n\n\nAlgoritmi di FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Зоны окон для Windows в стиле Snoop App's.\nCtrl+Alt+Z показывает зоны - Ctrl+Alt+1-9 устанавливает - Shift+перетаскивание.\n\n\nАлгоритмы из FancyZones (PowerToys, Microsoft - MIT).\n\n\n", "Windows 用のウィンドウゾーン（Snoop App's スタイル）。\nCtrl+Alt+Z でゾーン表示 - Ctrl+Alt+1-9 で配置 - Shift+ドラッグで配置。\n\n\nレイアウトは FancyZones (PowerToys, Microsoft - MIT) より。\n\n\n", "Windows 窗口区域（Snoop App's 风格）。\nCtrl+Alt+Z 显示区域 - Ctrl+Alt+1-9 对齐 - Shift+拖拽对齐。\n\n\n布局算法来自 FancyZones (PowerToys, Microsoft - MIT)。\n\n\n", "Windows için pencere bölgeleri (Snoop App's tarzı).\nCtrl+Alt+Z bölgeleri gösterir - Ctrl+Alt+1-9 yerleştirir - Shift+sürükle yerleştirir.\n\n\nDüzenler FancyZones (PowerToys, Microsoft - MIT) temellidir.\n\n\n" },
@@ -882,6 +889,8 @@ namespace SnoopWinZones
         public List<Pin> Pins = new List<Pin>();
         public List<Placement> Positions = new List<Placement>();
         public bool RememberPositions = true;
+        // encaixa a janela so arrastando, sem precisar segurar Shift
+        public bool SnapOnDrag = false;
         public string Language = "";
         private string _path;
 
@@ -1009,6 +1018,10 @@ namespace SnoopWinZones
                     {
                         RememberPositions = p[2] != "0";
                     }
+                    else if (p.Length >= 3 && p[0] == "SETTING" && p[1] == "dragsnap")
+                    {
+                        SnapOnDrag = p[2] != "0";
+                    }
                     else if (p.Length >= 3 && p[0] == "SETTING" && p[1] == "lang")
                     {
                         Language = p[2];
@@ -1033,6 +1046,7 @@ namespace SnoopWinZones
                 foreach (Placement pl in Positions)
                     lines.Add("POS\t" + pl.Device + "\t" + pl.R.X + "\t" + pl.R.Y + "\t" + pl.R.Width + "\t" + pl.R.Height + "\t" + pl.Exe);
                 lines.Add("SETTING\tremember\t" + (RememberPositions ? "1" : "0"));
+                lines.Add("SETTING\tdragsnap\t" + (SnapOnDrag ? "1" : "0"));
                 lines.Add("SETTING\tlang\t" + (Language.Length == 0 ? Lang.SystemDefault() : Language));
                 File.WriteAllLines(_path, lines.ToArray(), Encoding.UTF8);
             }
@@ -1195,7 +1209,15 @@ namespace SnoopWinZones
         private static readonly Font _fHelp = new Font("Segoe UI", 13f);
         private Point _editOrigin;
         private Rectangle _rubber = Rectangle.Empty;
-        private bool _editing;
+        private int _dragKind;                 // 0 nada, 1 nova zona, 2 mover, 3 redimensionar
+        private int _sel = -1;                 // zona selecionada
+        private int _handle;                   // 0 NW, 1 N, 2 NE, 3 E, 4 SE, 5 S, 6 SW, 7 W
+        private Point _grabPt;
+        private Rectangle _grabRect;
+        private readonly List<List<Rectangle>> _undo = new List<List<Rectangle>>();
+        private Rectangle _btnSave, _btnUndo, _btnClear, _btnNew;
+        private const int HandleSize = 22;
+        private const int MinZone = 80;
         public Rectangle EditBounds = Rectangle.Empty;
         public event Action<Mon, Rectangle> Picked;
         public event Action<List<Rectangle>> Edited;
@@ -1252,6 +1274,8 @@ namespace SnoopWinZones
             _zones.Clear();
             _zones.AddRange(zs);
         }
+
+        public int ZoneCount { get { return _zones.Count; } }
 
         private List<Rectangle> ZonesOf(Mon m)
         {
@@ -1371,45 +1395,328 @@ namespace SnoopWinZones
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            if (_mode == ModeEdit)
-            {
-                Point pt = Clamp(Cursor.Position);
-                if (e.Button == MouseButtons.Right)
-                {
-                    for (int i = _zones.Count - 1; i >= 0; i--)
-                    {
-                        if (_zones[i].Contains(pt)) { _zones.RemoveAt(i); Render(); return; }
-                    }
-                    return;
-                }
-                _editOrigin = pt;
-                _rubber = new Rectangle(pt, Size.Empty);
-                _editing = true;
-                Render();
-                return;
-            }
+            if (_mode != ModeEdit) return;
+            EditDown(e);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            if (_mode == ModeEdit)
-            {
-                if (!_editing) return;
-                Point pt = Clamp(Cursor.Position);
-                _rubber = Rectangle.FromLTRB(Math.Min(_editOrigin.X, pt.X), Math.Min(_editOrigin.Y, pt.Y), Math.Max(_editOrigin.X, pt.X), Math.Max(_editOrigin.Y, pt.Y));
-                Render();
-                return;
-            }
+            if (_mode == ModeEdit) { EditMove(); return; }
             SetHover(Cursor.Position);
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
             if (_mode != ModeEdit) return;
-            if (!_editing) return;
-            _editing = false;
-            if (_rubber.Width >= 40 && _rubber.Height >= 40) _zones.Add(_rubber);
-            _rubber = Rectangle.Empty;
+            EditUp();
+        }
+
+        // ---------- editor de zonas (ModeEdit) ----------
+        private void EditDown(MouseEventArgs e)
+        {
+            Point pt = Clamp(Cursor.Position);
+            if (e.Button == MouseButtons.Right)
+            {
+                int ri = ZoneAt(pt);
+                if (ri >= 0)
+                {
+                    PushUndo();
+                    _zones.RemoveAt(ri);
+                    if (_sel >= _zones.Count) _sel = _zones.Count - 1;
+                    Render();
+                }
+                else if (_sel >= 0) { _sel = -1; Render(); }
+                return;
+            }
+            if (e.Button != MouseButtons.Left) return;
+
+            if (_btnSave.Contains(pt)) { SaveEdit(); return; }
+            if (_btnNew.Contains(pt)) { AddZone(); return; }
+            if (_btnUndo.Contains(pt)) { Undo(); return; }
+            if (_btnClear.Contains(pt))
+            {
+                if (_zones.Count > 0) { PushUndo(); _zones.Clear(); _sel = -1; Render(); }
+                return;
+            }
+
+            if (_sel >= 0 && _sel < _zones.Count)
+            {
+                int hh = HitHandle(_zones[_sel], pt);
+                if (hh >= 0) { PushUndo(); _dragKind = 3; _handle = hh; _grabPt = pt; _grabRect = _zones[_sel]; return; }
+            }
+
+            int zi = ZoneAt(pt);
+            if (zi >= 0)
+            {
+                _sel = zi;
+                PushUndo();
+                _dragKind = 2; _grabPt = pt; _grabRect = _zones[zi];
+                Render();
+                return;
+            }
+
+            _sel = -1;
+            _editOrigin = pt;
+            _rubber = new Rectangle(pt, Size.Empty);
+            _dragKind = 1;
+            Render();
+        }
+
+        private void EditMove()
+        {
+            if (_dragKind == 0) return;
+            Point pt = Clamp(Cursor.Position);
+            bool free = (Control.ModifierKeys & Keys.Alt) != 0;
+            if (_dragKind == 1)
+            {
+                _rubber = Rectangle.FromLTRB(Math.Min(_editOrigin.X, pt.X), Math.Min(_editOrigin.Y, pt.Y), Math.Max(_editOrigin.X, pt.X), Math.Max(_editOrigin.Y, pt.Y));
+                if (!free && _rubber.Width >= MinZone && _rubber.Height >= MinZone) _rubber = SnapRect(_rubber, -1);
+                Render();
+                return;
+            }
+            if (_sel < 0 || _sel >= _zones.Count) return;
+            if (_dragKind == 2)
+            {
+                Rectangle r = new Rectangle(_grabRect.X + pt.X - _grabPt.X, _grabRect.Y + pt.Y - _grabPt.Y, _grabRect.Width, _grabRect.Height);
+                r = KeepInBounds(r);
+                if (!free) r = SnapRect(r, _sel);
+                _zones[_sel] = r;
+                Render();
+                return;
+            }
+            // 3: redimensionar por uma das 8 alcas
+            Rectangle g0 = _grabRect;
+            int l = g0.Left, t = g0.Top, rr = g0.Right, b = g0.Bottom;
+            bool hasL = _handle == 0 || _handle == 6 || _handle == 7;
+            bool hasR = _handle == 2 || _handle == 3 || _handle == 4;
+            bool hasT = _handle == 0 || _handle == 1 || _handle == 2;
+            bool hasB = _handle == 4 || _handle == 5 || _handle == 6;
+            if (hasL) l = pt.X;
+            if (hasR) rr = pt.X;
+            if (hasT) t = pt.Y;
+            if (hasB) b = pt.Y;
+            if (!free) SnapEdges(ref l, ref t, ref rr, ref b, hasL, hasR, hasT, hasB, _sel);
+            if (hasL && l > rr - MinZone) l = rr - MinZone;
+            if (hasR && rr < l + MinZone) rr = l + MinZone;
+            if (hasT && t > b - MinZone) t = b - MinZone;
+            if (hasB && b < t + MinZone) b = t + MinZone;
+            l = Math.Max(EditBounds.Left, l);
+            t = Math.Max(EditBounds.Top, t);
+            rr = Math.Min(EditBounds.Right, rr);
+            b = Math.Min(EditBounds.Bottom, b);
+            if (rr - l < 2 || b - t < 2) return;
+            _zones[_sel] = Rectangle.FromLTRB(l, t, rr, b);
+            Render();
+        }
+
+        private void EditUp()
+        {
+            if (_dragKind == 0) return;
+            int kind = _dragKind;
+            _dragKind = 0;
+            if (kind == 1)
+            {
+                Rectangle rb = _rubber;
+                _rubber = Rectangle.Empty;
+                if (rb.Width >= MinZone && rb.Height >= MinZone)
+                {
+                    PushUndo();
+                    _zones.Add(rb);
+                    _sel = _zones.Count - 1;
+                }
+                Render();
+                return;
+            }
+            if (_sel >= 0 && _sel < _zones.Count && _zones[_sel] == _grabRect && _undo.Count > 0)
+                _undo.RemoveAt(_undo.Count - 1);
+            Render();
+        }
+
+        private void EditKey(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter) { SaveEdit(); return; }
+            if (e.Control && (e.KeyCode == Keys.Z || e.KeyCode == Keys.Y)) { Undo(); return; }
+            if (e.Control && (e.KeyCode == Keys.D || e.KeyCode == Keys.N)) { AddZone(); return; }
+            if (e.KeyCode == Keys.Delete || e.KeyCode == Keys.Back)
+            {
+                if (_sel >= 0 && _sel < _zones.Count)
+                {
+                    PushUndo();
+                    _zones.RemoveAt(_sel);
+                    if (_sel >= _zones.Count) _sel = _zones.Count - 1;
+                    Render();
+                }
+                return;
+            }
+            bool left = e.KeyCode == Keys.Left, right = e.KeyCode == Keys.Right;
+            bool up = e.KeyCode == Keys.Up, down = e.KeyCode == Keys.Down;
+            if (!left && !right && !up && !down) return;
+            if (_sel < 0 || _sel >= _zones.Count)
+            {
+                _sel = ZoneAt(Cursor.Position);
+                if (_sel >= 0) Render();
+                return;
+            }
+            int step = e.Shift ? 1 : 10;
+            Rectangle z = _zones[_sel];
+            if (e.Control)
+            {
+                if (right) z.Width += step;
+                if (left) { z.Width -= step; if (z.Width < MinZone) z.Width = MinZone; }
+                if (down) z.Height += step;
+                if (up) { z.Height -= step; if (z.Height < MinZone) z.Height = MinZone; }
+            }
+            else
+            {
+                if (left) z.X -= step;
+                if (right) z.X += step;
+                if (up) z.Y -= step;
+                if (down) z.Y += step;
+            }
+            z = KeepInBounds(z);
+            PushUndo();
+            _zones[_sel] = z;
+            Render();
+        }
+
+        // cria uma zona: copia a selecionada ou nasce no meio da tela
+        private void AddZone()
+        {
+            PushUndo();
+            Rectangle zone;
+            if (_sel >= 0 && _sel < _zones.Count)
+            {
+                zone = _zones[_sel];
+                zone.Offset(56, 56);
+            }
+            else
+            {
+                Rectangle b = EditBounds.IsEmpty ? new Rectangle(Cursor.Position.X - 480, Cursor.Position.Y - 320, 960, 640) : EditBounds;
+                zone = new Rectangle(b.X + b.Width / 4, b.Y + b.Height / 5, b.Width / 3, b.Height * 3 / 5);
+            }
+            if (zone.Width < MinZone) zone.Width = MinZone;
+            if (zone.Height < MinZone) zone.Height = MinZone;
+            _zones.Add(KeepInBounds(zone));
+            _sel = _zones.Count - 1;
+            Render();
+        }
+
+        private void SaveEdit()
+        {
+            if (Edited != null) Edited(new List<Rectangle>(_zones));
+            Close();
+        }
+
+        private int ZoneAt(Point p)
+        {
+            for (int i = _zones.Count - 1; i >= 0; i--) if (_zones[i].Contains(p)) return i;
+            return -1;
+        }
+
+        private static Rectangle[] HandleRects(Rectangle r)
+        {
+            int h = HandleSize, o = h / 2;
+            int cx = r.Left + r.Width / 2, cy = r.Top + r.Height / 2;
+            return new Rectangle[]
+            {
+                new Rectangle(r.Left - o, r.Top - o, h, h),
+                new Rectangle(cx - o, r.Top - o, h, h),
+                new Rectangle(r.Right - o, r.Top - o, h, h),
+                new Rectangle(r.Right - o, cy - o, h, h),
+                new Rectangle(r.Right - o, r.Bottom - o, h, h),
+                new Rectangle(cx - o, r.Bottom - o, h, h),
+                new Rectangle(r.Left - o, r.Bottom - o, h, h),
+                new Rectangle(r.Left - o, cy - o, h, h)
+            };
+        }
+
+        private static int HitHandle(Rectangle r, Point p)
+        {
+            Rectangle[] hs = HandleRects(r);
+            for (int i = 0; i < hs.Length; i++) if (hs[i].Contains(p)) return i;
+            return -1;
+        }
+
+        private Rectangle KeepInBounds(Rectangle r)
+        {
+            if (EditBounds.IsEmpty) return r;
+            int w = Math.Min(Math.Max(1, r.Width), EditBounds.Width);
+            int h = Math.Min(Math.Max(1, r.Height), EditBounds.Height);
+            int x = Math.Max(EditBounds.Left, Math.Min(EditBounds.Right - w, r.X));
+            int y = Math.Max(EditBounds.Top, Math.Min(EditBounds.Bottom - h, r.Y));
+            return new Rectangle(x, y, w, h);
+        }
+
+        private void Candidates(bool vertical, int skip, List<int> list)
+        {
+            int a = vertical ? EditBounds.Left : EditBounds.Top;
+            int b = vertical ? EditBounds.Right : EditBounds.Bottom;
+            int d = b - a;
+            list.Add(a); list.Add(b); list.Add(a + d / 2); list.Add(a + d / 3); list.Add(a + 2 * d / 3);
+            for (int i = 0; i < _zones.Count; i++)
+            {
+                if (i == skip) continue;
+                Rectangle z = _zones[i];
+                if (vertical) { list.Add(z.Left); list.Add(z.Right); list.Add(z.Left + z.Width / 2); }
+                else { list.Add(z.Top); list.Add(z.Bottom); list.Add(z.Top + z.Height / 2); }
+            }
+        }
+
+        private static int Nearest(int v, List<int> targets, int tol)
+        {
+            int best = v, bd = tol + 1;
+            for (int i = 0; i < targets.Count; i++)
+            {
+                int ad = Math.Abs(targets[i] - v);
+                if (ad < bd) { bd = ad; best = targets[i]; }
+            }
+            return best;
+        }
+
+        private Rectangle SnapRect(Rectangle r, int skip)
+        {
+            const int tol = 14;
+            List<int> xs = new List<int>(), ys = new List<int>();
+            Candidates(true, skip, xs);
+            Candidates(false, skip, ys);
+            int sl = Nearest(r.Left, xs, tol), sr = Nearest(r.Right, xs, tol);
+            int bl = Math.Abs(sl - r.Left), br = Math.Abs(sr - r.Right);
+            int dx = 0;
+            if (bl <= tol && (br > tol || bl <= br)) dx = sl - r.Left;
+            else if (br <= tol) dx = sr - r.Right;
+            int st = Nearest(r.Top, ys, tol), sb = Nearest(r.Bottom, ys, tol);
+            int bt = Math.Abs(st - r.Top), bb = Math.Abs(sb - r.Bottom);
+            int dy = 0;
+            if (bt <= tol && (bb > tol || bt <= bb)) dy = st - r.Top;
+            else if (bb <= tol) dy = sb - r.Bottom;
+            return KeepInBounds(new Rectangle(r.X + dx, r.Y + dy, r.Width, r.Height));
+        }
+
+        private void SnapEdges(ref int l, ref int t, ref int r, ref int b, bool left, bool right, bool top, bool bottom, int skip)
+        {
+            List<int> xs = new List<int>(), ys = new List<int>();
+            Candidates(true, skip, xs);
+            Candidates(false, skip, ys);
+            if (left) l = Nearest(l, xs, 12);
+            if (right) r = Nearest(r, xs, 12);
+            if (top) t = Nearest(t, ys, 12);
+            if (bottom) b = Nearest(b, ys, 12);
+        }
+
+        private void PushUndo()
+        {
+            _undo.Add(new List<Rectangle>(_zones));
+            if (_undo.Count > 40) _undo.RemoveAt(0);
+        }
+
+        private void Undo()
+        {
+            if (_undo.Count == 0) return;
+            List<Rectangle> last = _undo[_undo.Count - 1];
+            _undo.RemoveAt(_undo.Count - 1);
+            _zones.Clear();
+            _zones.AddRange(last);
+            if (_sel >= _zones.Count) _sel = _zones.Count - 1;
             Render();
         }
 
@@ -1424,15 +1731,7 @@ namespace SnoopWinZones
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape) { Close(); return; }
-            if (_mode == ModeEdit)
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    if (Edited != null) Edited(new List<Rectangle>(_zones));
-                    Close();
-                }
-                return;
-            }
+            if (_mode == ModeEdit) { EditKey(e); return; }
             int n = (int)e.KeyCode - (int)Keys.D1;
             if (n >= 0 && n <= 8)
             {
@@ -1523,24 +1822,96 @@ namespace SnoopWinZones
 
         private void RenderEdit(Graphics g, Rectangle vs)
         {
-            foreach (Rectangle z in _zones)
+            for (int i = 0; i < _zones.Count; i++)
             {
+                Rectangle z = _zones[i];
                 Rectangle r = new Rectangle(z.X - vs.X, z.Y - vs.Y, z.Width, z.Height);
-                using (SolidBrush b = new SolidBrush(Color.FromArgb(70, 60, 140, 255))) g.FillRectangle(b, r);
-                using (Pen p = new Pen(Color.FromArgb(230, 255, 255, 255), 2f)) g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
+                using (SolidBrush b = new SolidBrush(Color.FromArgb(i == _sel ? 150 : 104, 60, 140, 255))) g.FillRectangle(b, r);
+                using (Pen sh = new Pen(Color.FromArgb(190, 0, 0, 0), 5f))
+                    g.DrawRectangle(sh, r.X, r.Y, r.Width - 1, r.Height - 1);
+                using (Pen p = new Pen(i == _sel ? Color.White : Color.FromArgb(240, 215, 235, 255), i == _sel ? 3f : 2f))
+                    g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
+                // numero com fundo escuro para ficar legivel sobre qualquer papel de parede
+                Rectangle badge = new Rectangle(r.X + 8, r.Y + 8, 40, 32);
+                using (SolidBrush bb = new SolidBrush(Color.FromArgb(210, 8, 6, 16))) g.FillRectangle(bb, badge);
                 using (SolidBrush tb = new SolidBrush(Color.White))
-                    g.DrawString((_zones.IndexOf(z) + 1).ToString(), _fNum, tb, r.X + 8, r.Y + 6);
+                using (StringFormat sf = new StringFormat())
+                {
+                    sf.Alignment = StringAlignment.Center;
+                    sf.LineAlignment = StringAlignment.Center;
+                    g.DrawString((i + 1).ToString(), _fNum, tb, badge, sf);
+                }
             }
+
             if (!_rubber.IsEmpty)
             {
                 Rectangle r = new Rectangle(_rubber.X - vs.X, _rubber.Y - vs.Y, _rubber.Width, _rubber.Height);
                 using (SolidBrush b = new SolidBrush(Color.FromArgb(90, 120, 200, 255))) g.FillRectangle(b, r);
                 using (Pen p = new Pen(Color.White, 2f)) { p.DashStyle = DashStyle.Dash; g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1); }
             }
-            using (SolidBrush tb = new SolidBrush(Color.White))
+
+            if (_sel >= 0 && _sel < _zones.Count)
             {
-                g.DrawString(Lang.T("cv.help"), _fHelp, tb, 40, 30);
-                g.DrawString(Lang.F("cv.count", _zones.Count), _fHelp, tb, 40, 60);
+                Rectangle[] hs = HandleRects(_zones[_sel]);
+                for (int i = 0; i < hs.Length; i++)
+                {
+                    Rectangle hr = new Rectangle(hs[i].X - vs.X, hs[i].Y - vs.Y, hs[i].Width, hs[i].Height);
+                    using (SolidBrush b = new SolidBrush(Color.White)) g.FillRectangle(b, hr);
+                    using (Pen p = new Pen(Color.FromArgb(255, 70, 180, 255), 2f)) g.DrawRectangle(p, hr.X, hr.Y, hr.Width - 1, hr.Height - 1);
+                }
+            }
+
+            Rectangle mon = EditBounds.IsEmpty ? new Rectangle(vs.X, vs.Y, vs.Width, vs.Height) : EditBounds;
+            int px = mon.Left + 34, py = mon.Top + 30;
+            int pw = Math.Min(mon.Width - 620, 1180);
+            Rectangle panel = new Rectangle(px - vs.X, py - vs.Y, pw, 156);
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(214, 12, 10, 22))) g.FillRectangle(b, panel);
+            using (Pen p = new Pen(Color.FromArgb(200, Brand.Accent), 2f)) g.DrawRectangle(p, panel.X, panel.Y, panel.Width - 1, panel.Height - 1);
+
+            using (SolidBrush tb = new SolidBrush(Color.White))
+            using (SolidBrush sb = new SolidBrush(Color.FromArgb(235, Brand.AccentLight)))
+            {
+                g.DrawString(Lang.T("cv.hud"), _fMid, sb, panel.X + 22, panel.Y + 14);
+                string info = Lang.F("cv.count", _zones.Count);
+                if (_sel >= 0 && _sel < _zones.Count)
+                {
+                    Rectangle zz = _zones[_sel];
+                    info += "     #" + (_sel + 1) + "   " + zz.X + "," + zz.Y + "   " + zz.Width + " x " + zz.Height;
+                }
+                else if (!_rubber.IsEmpty)
+                {
+                    info += "     " + _rubber.X + "," + _rubber.Y + "   " + _rubber.Width + " x " + _rubber.Height;
+                }
+                g.DrawString(info, _fHelp, tb, panel.X + 22, panel.Y + 58);
+                using (Font ft = new Font("Segoe UI", 11.5f))
+                using (StringFormat wrap = new StringFormat(StringFormatFlags.LineLimit))
+                    g.DrawString(Lang.T("cv.help"), ft, tb, new RectangleF(panel.X + 22, panel.Y + 92, panel.Width - 44, 58), wrap);
+            }
+
+            int bw = 168, bh = 44, gap = 12;
+            int right = mon.Right - 34;
+            _btnNew = new Rectangle(right - bw, mon.Top + 30, bw, bh);
+            _btnClear = new Rectangle(right - bw * 2 - gap, mon.Top + 30, bw, bh);
+            _btnUndo = new Rectangle(right - bw * 3 - gap * 2, mon.Top + 30, bw, bh);
+            _btnSave = new Rectangle(right - bw * 4 - gap * 3, mon.Top + 30, bw, bh);
+            EditButton(g, vs, _btnSave, Lang.T("save"), true);
+            EditButton(g, vs, _btnUndo, Lang.T("cv.undo"), false);
+            EditButton(g, vs, _btnClear, Lang.T("cv.clear"), false);
+            EditButton(g, vs, _btnNew, Lang.T("cv.new"), false);
+        }
+
+        private void EditButton(Graphics g, Rectangle vs, Rectangle b, string text, bool accent)
+        {
+            Rectangle r = new Rectangle(b.X - vs.X, b.Y - vs.Y, b.Width, b.Height);
+            using (SolidBrush fill = new SolidBrush(accent ? Color.FromArgb(230, Brand.Accent) : Color.FromArgb(210, 30, 24, 46)))
+                g.FillRectangle(fill, r);
+            using (Pen p = new Pen(Color.FromArgb(210, 255, 255, 255), 2f)) g.DrawRectangle(p, r.X, r.Y, r.Width - 1, r.Height - 1);
+            using (SolidBrush tb = new SolidBrush(Color.White))
+            using (StringFormat sf = new StringFormat())
+            {
+                sf.Alignment = StringAlignment.Center;
+                sf.LineAlignment = StringAlignment.Center;
+                g.DrawString(text, _fNum, tb, r, sf);
             }
         }
 
@@ -1619,7 +1990,7 @@ namespace SnoopWinZones
     internal class ConfigForm : Form
     {
         private const int W = 720;
-        private const int H = 700;
+        private const int H = 752;
 
         private readonly List<Mon> _mons;
         private readonly Config _cfg;
@@ -1633,6 +2004,8 @@ namespace SnoopWinZones
         private readonly SNNum _numGap;
         private readonly SNNum _numMargin;
         private readonly SNCheck _chkMemory;
+        private readonly SNCheck _chkDrag;
+        private List<Rectangle> _canvas = new List<Rectangle>();
         private readonly Panel _preview;
         private readonly List<Mon> _items = new List<Mon>();
         private string _status = "";
@@ -1641,7 +2014,7 @@ namespace SnoopWinZones
 
         private static readonly Rectangle CardA = new Rectangle(16, 104, W - 32, 148);
         private static readonly Rectangle CardB = new Rectangle(16, 264, W - 32, 252);
-        private static readonly Rectangle CardC = new Rectangle(16, 528, W - 32, 100);
+        private static readonly Rectangle CardC = new Rectangle(16, 528, W - 32, 136);
 
         public ConfigForm(List<Mon> mons, Config cfg, Func<Mon, bool> editZones, Action checkUpdates, Action reopen)
         {
@@ -1730,6 +2103,17 @@ namespace SnoopWinZones
                 Invalidate();
             });
 
+            _chkDrag = new SNCheck();
+            _chkDrag.Bounds = new Rectangle(32, 586, 42, 22);
+            _chkDrag.Checked = cfg.SnapOnDrag;
+            _chkDrag.CheckedChanged += new EventHandler(delegate(object s, EventArgs e)
+            {
+                _cfg.SnapOnDrag = _chkDrag.Checked;
+                _cfg.Save();
+                _status = Lang.T(_chkDrag.Checked ? "s.dragsnapon" : "s.dragsnapoff");
+                Invalidate();
+            });
+
             SNButton update = new SNButton();
             update.Text = Lang.T("checkupd");
             update.Bounds = new Rectangle(330, 554, 180, 34);
@@ -1753,24 +2137,28 @@ namespace SnoopWinZones
 
             SNButton edit = new SNButton();
             edit.Text = Lang.T("editzones");
-            edit.Bounds = new Rectangle(32, 644, 150, 38);
+            edit.Bounds = new Rectangle(32, 676, 150, 38);
             edit.Click += new EventHandler(delegate(object s, EventArgs e)
             {
                 Mon m = SelectedMon();
                 if (m == null || _editZones == null) return;
-                if (_editZones(m)) { LoadSelected(); _preview.Invalidate(); }
+                if (!_editZones(m)) return;
+                LoadSelected();
+                _status = Lang.F("s.saved", m.Device);
+                _preview.Invalidate();
+                Invalidate();
             });
 
             SNButton save = new SNButton();
             save.Text = Lang.T("save");
             save.Accent = true;
-            save.Bounds = new Rectangle(438, 644, 110, 38);
+            save.Bounds = new Rectangle(438, 676, 110, 38);
             save.Click += new EventHandler(Save_Click);
 
             SNButton closeBtn = new SNButton();
             closeBtn.Text = Lang.T("close");
             closeBtn.Ghost = true;
-            closeBtn.Bounds = new Rectangle(556, 644, 116, 38);
+            closeBtn.Bounds = new Rectangle(556, 676, 116, 38);
             closeBtn.Click += new EventHandler(delegate(object s, EventArgs e) { Close(); });
 
             Controls.Add(close);
@@ -1782,6 +2170,7 @@ namespace SnoopWinZones
             Controls.Add(_numMargin);
             Controls.Add(_preview);
             Controls.Add(_chkMemory);
+            Controls.Add(_chkDrag);
             Controls.Add(_cmbLang);
             Controls.Add(update);
             Controls.Add(forget);
@@ -1834,6 +2223,12 @@ namespace SnoopWinZones
             z.N = _numN.Value;
             z.Gap = _numGap.Value;
             z.Margin = _numMargin.Value;
+            // o layout Custom guarda as zonas desenhadas: nunca sobrescrever com lista vazia
+            if (z.Type == "canvas")
+            {
+                z.Canvas.AddRange(_canvas);
+                if (z.Canvas.Count > 0) z.N = z.Canvas.Count;
+            }
             return z;
         }
 
@@ -1848,6 +2243,7 @@ namespace SnoopWinZones
             _numN.Value = z.N;
             _numGap.Value = z.Gap;
             _numMargin.Value = z.Margin;
+            _canvas = new List<Rectangle>(z.Canvas);
             _preview.Invalidate();
         }
 
@@ -1889,7 +2285,19 @@ namespace SnoopWinZones
         {
             Mon m = SelectedMon();
             if (m == null) return;
-            _cfg.Set(m.Device, Current());
+            ZoneSet nz = Current();
+            // Custom sem zonas desenhadas: parte do layout que ja estava no monitor
+            if (nz.Type == "canvas" && nz.Canvas.Count == 0)
+            {
+                ZoneSet old = _cfg.For(m.Device);
+                if (old.Type != "canvas" || old.Canvas.Count == 0)
+                {
+                    List<Rectangle> seed = old.Compute(m.Bounds);
+                    foreach (Rectangle zz in seed) nz.Canvas.Add(Layouts.Normalize(m.Bounds, zz));
+                    if (nz.Canvas.Count > 0) nz.N = nz.Canvas.Count;
+                }
+            }
+            _cfg.Set(m.Device, nz);
             _status = Lang.F("s.saved", m.Device);
             _preview.Invalidate();
             Invalidate();
@@ -1941,15 +2349,16 @@ namespace SnoopWinZones
                 Draw.Text(g, Lang.T("gap"), fl, Brand.Muted, new Rectangle(200, 194, 60, 20), sf);
                 Draw.Text(g, Lang.T("border"), fl, Brand.Muted, new Rectangle(368, 194, 58, 20), sf);
                 Draw.Text(g, Lang.T("remember"), fl, Brand.Text, new Rectangle(84, 559, 240, 24), sf);
+                Draw.Text(g, Lang.T("c.dragsnap"), fl, Brand.Text, new Rectangle(84, 591, 240, 24), sf);
                 Draw.Text(g, Lang.T("language"), fl, Brand.Muted, new Rectangle(378, 35, 68, 20), sf);
             }
 
             using (Font fs = new Font("Segoe UI", 8f))
             using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
             {
-                Draw.Text(g, Lang.F("m.remembered", _cfg.Positions.Count), fs, Brand.Muted, new Rectangle(32, 598, 290, 20), sf);
+                Draw.Text(g, Lang.F("m.remembered", _cfg.Positions.Count), fs, Brand.Muted, new Rectangle(32, 628, 290, 20), sf);
                 if (_status.Length > 0)
-                    Draw.Text(g, _status, fs, Brand.AccentLight, new Rectangle(330, 598, 358, 20), sf);
+                    Draw.Text(g, _status, fs, Brand.AccentLight, new Rectangle(330, 628, 358, 20), sf);
             }
 
 
@@ -2663,10 +3072,15 @@ namespace SnoopWinZones
                 o.EditBounds = m.Bounds;
                 ZoneSet zs = _cfg.For(m.Device);
                 List<Rectangle> seed = new List<Rectangle>();
+                // parte do que esta na tela: layout Custom salvo ou o layout atual do monitor
                 if (zs.Type == "canvas" && zs.Canvas.Count > 0) seed.AddRange(Layouts.Canvas(m.Bounds, zs.Canvas));
+                else seed.AddRange(Layouts.Compute(zs, m.Bounds));
                 o.SetZones(seed);
+                Log("editor open dev=" + m.Device + " seed=" + seed.Count + " type=" + zs.Type);
+                bool saved = false;
                 o.Edited += new Action<List<Rectangle>>(delegate(List<Rectangle> edited)
                 {
+                    saved = true;
                     ZoneSet nz = new ZoneSet();
                     nz.Type = "canvas";
                     nz.Gap = zs.Gap;
@@ -2677,8 +3091,8 @@ namespace SnoopWinZones
                     Log("canvas saved zones=" + nz.Canvas.Count + " device=" + m.Device);
                     if (_tray != null) _tray.ShowBalloonTip(2000, Brand.Name, Lang.F("toast.canvas", nz.Canvas.Count), ToolTipIcon.Info);
                 });
-                o.Show();
-                o.Activate();
+                o.ShowDialog();
+                Log("editor fechado saved=" + saved + " zonas=" + o.ZoneCount);
                 return true;
             }
             catch (Exception ex) { Log("editor err " + ex.Message); return false; }
@@ -2764,6 +3178,8 @@ namespace SnoopWinZones
                     if (msg == 0x0201)
                     {
                         bool shift = (Win32.GetAsyncKeyState(0x10) & 0x8000) != 0;
+                        // com a opcao ligada, arrastar ja' encaixa sem segurar Shift
+                        if (!shift && _cfg.SnapOnDrag) shift = true;
                         _dragging = false;
                         if (shift)
                         {
