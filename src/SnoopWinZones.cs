@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.3";
+        public const string Version = "1.0.4";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -701,21 +701,47 @@ namespace SnoopWinZones
             List<Rectangle> zones = new List<Rectangle>();
             foreach (Rectangle n in normalized)
             {
-                int x = area.X + (int)((long)n.X * area.Width / MULT);
-                int y = area.Y + (int)((long)n.Y * area.Height / MULT);
-                int w = (int)((long)n.Width * area.Width / MULT);
-                int h = (int)((long)n.Height * area.Height / MULT);
+                int x = area.X + (int)Math.Round((double)n.X * area.Width / MULT);
+                int y = area.Y + (int)Math.Round((double)n.Y * area.Height / MULT);
+                int x2 = area.X + (int)Math.Round((double)(n.X + n.Width) * area.Width / MULT);
+                int y2 = area.Y + (int)Math.Round((double)(n.Y + n.Height) * area.Height / MULT);
+                int w = x2 - x;
+                int h = y2 - y;
+                if (x < area.X) { w -= area.X - x; x = area.X; }
+                if (y < area.Y) { h -= area.Y - y; y = area.Y; }
+                if (x + w > area.Right) w = area.Right - x;
+                if (y + h > area.Bottom) h = area.Bottom - y;
+                // encosta na borda do monitor quando falta 1-2 px (arredondamento
+                // antigo deixava uma faixa fina de area morta na ponta)
+                if (x - area.X <= 2) { w += x - area.X; x = area.X; }
+                if (y - area.Y <= 2) { h += y - area.Y; y = area.Y; }
+                if (area.Right - (x + w) <= 2) w = area.Right - x;
+                if (area.Bottom - (y + h) <= 2) h = area.Bottom - y;
                 if (w > 8 && h > 8) zones.Add(new Rectangle(x, y, w, h));
             }
             return zones;
         }
 
+        // encosta a zona na borda do monitor quando ela parou a poucos pixels dela
+        public static Rectangle FlushToArea(Rectangle area, Rectangle r)
+        {
+            if (area.IsEmpty || r.IsEmpty) return r;
+            const int tol = 4;
+            int l = r.Left, t = r.Top, rr = r.Right, b = r.Bottom;
+            if (Math.Abs(l - area.Left) <= tol) l = area.Left;
+            if (Math.Abs(t - area.Top) <= tol) t = area.Top;
+            if (Math.Abs(rr - area.Right) <= tol) rr = area.Right;
+            if (Math.Abs(b - area.Bottom) <= tol) b = area.Bottom;
+            if (rr - l < 8 || b - t < 8) return r;
+            return new Rectangle(l, t, rr - l, b - t);
+        }
+
         public static Rectangle Normalize(Rectangle area, Rectangle r)
         {
-            int x = (int)((long)(r.X - area.X) * MULT / area.Width);
-            int y = (int)((long)(r.Y - area.Y) * MULT / area.Height);
-            int w = (int)((long)r.Width * MULT / area.Width);
-            int h = (int)((long)r.Height * MULT / area.Height);
+            int x = (int)Math.Round((double)(r.X - area.X) * MULT / area.Width);
+            int y = (int)Math.Round((double)(r.Y - area.Y) * MULT / area.Height);
+            int w = (int)Math.Round((double)r.Width * MULT / area.Width);
+            int h = (int)Math.Round((double)r.Height * MULT / area.Height);
             if (x < 0) { w += x; x = 0; }
             if (y < 0) { h += y; y = 0; }
             if (x + w > MULT) w = MULT - x;
@@ -1107,14 +1133,56 @@ namespace SnoopWinZones
             return Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom);
         }
 
+        // bordas invisiveis que o DWM soma ao redor da janela (a area visivel
+        // fica alguns pixels dentro do retangulo do GetWindowRect; sem compensar,
+        // a janela encaixada sempre deixa uma faixa vazia na direita e embaixo)
+        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int cb);
+        public const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+
+        public static Rectangle FrameRect(IntPtr h)
+        {
+            if (h == IntPtr.Zero) return Rectangle.Empty;
+            RECT fr;
+            if (DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out fr, Marshal.SizeOf(typeof(RECT))) == 0)
+            {
+                Rectangle r = Rectangle.FromLTRB(fr.Left, fr.Top, fr.Right, fr.Bottom);
+                if (r.Width > 0 && r.Height > 0) return r;
+            }
+            return Rect(h);
+        }
+
+        private static void FrameMargins(IntPtr h, out int l, out int t, out int r, out int b)
+        {
+            l = t = r = b = 0;
+            RECT wr, fr;
+            if (!GetWindowRect(h, out wr)) return;
+            if (DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out fr, Marshal.SizeOf(typeof(RECT))) != 0) return;
+            l = fr.Left - wr.Left;
+            t = fr.Top - wr.Top;
+            r = wr.Right - fr.Right;
+            b = wr.Bottom - fr.Bottom;
+            if (l < 0) l = 0;
+            if (t < 0) t = 0;
+            if (r < 0) r = 0;
+            if (b < 0) b = 0;
+            if (l > 64) l = 0;
+            if (t > 64) t = 0;
+            if (r > 64) r = 0;
+            if (b > 64) b = 0;
+        }
+
+        // z = area VISIVEL desejada: expande o retangulo da janela pelas bordas
+        // invisiveis para que o desenho dela encoste exatamente na zona
         public static void Snap(IntPtr h, Rectangle z)
         {
             if (h == IntPtr.Zero) return;
             bool zoomed = IsZoomed(h);
             if (zoomed) ShowWindow(h, 9);
-            bool ok = SetWindowPos(h, IntPtr.Zero, z.X, z.Y, z.Width, z.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+            int l, t, r, b;
+            FrameMargins(h, out l, out t, out r, out b);
+            bool ok = SetWindowPos(h, IntPtr.Zero, z.X - l, z.Y - t, z.Width + l + r, z.Height + t + b, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
             int err = Marshal.GetLastWin32Error();
-            Program.Log("  setpos ok=" + ok + " err=" + err + " zoomed=" + zoomed);
+            Program.Log("  setpos ok=" + ok + " err=" + err + " zoomed=" + zoomed + " bordas=" + l + "," + t + "," + r + "," + b);
         }
 
         // cache do nome do exe por PID: abrir o processo a cada janela a cada tick
@@ -1689,7 +1757,7 @@ namespace SnoopWinZones
             int dy = 0;
             if (bt <= tol && (bb > tol || bt <= bb)) dy = st - r.Top;
             else if (bb <= tol) dy = sb - r.Bottom;
-            return KeepInBounds(new Rectangle(r.X + dx, r.Y + dy, r.Width, r.Height));
+            return Layouts.FlushToArea(EditBounds, KeepInBounds(new Rectangle(r.X + dx, r.Y + dy, r.Width, r.Height)));
         }
 
         private void SnapEdges(ref int l, ref int t, ref int r, ref int b, bool left, bool right, bool top, bool bottom, int skip)
@@ -2912,7 +2980,7 @@ namespace SnoopWinZones
             if (exe.Length == 0) return;
             Mon m = Monitors.FromWindow(_mons, h);
             if (m == null) return;
-            Rectangle r = Win32.Rect(h);
+            Rectangle r = Win32.FrameRect(h);
             if (r.Width < 120 || r.Height < 80) return;
             _cfg.RememberPosition(exe, m.Device, Layouts.Normalize(m.Bounds, r));
         }
@@ -3085,7 +3153,7 @@ namespace SnoopWinZones
                     nz.Type = "canvas";
                     nz.Gap = zs.Gap;
                     nz.Margin = 0;
-                    foreach (Rectangle r in edited) nz.Canvas.Add(Layouts.Normalize(m.Bounds, r));
+                    foreach (Rectangle r in edited) nz.Canvas.Add(Layouts.Normalize(m.Bounds, Layouts.FlushToArea(m.Bounds, r)));
                     nz.N = nz.Canvas.Count < 1 ? 1 : nz.Canvas.Count;
                     _cfg.Set(m.Device, nz);
                     Log("canvas saved zones=" + nz.Canvas.Count + " device=" + m.Device);
