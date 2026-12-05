@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.7";
+        public const string Version = "1.0.8";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -1737,16 +1737,20 @@ namespace SnoopWinZones
         // janela arrastada: so' junta zonas se ela ja' estava encaixada na zona de partida
         private Rectangle _dragWinRect = Rectangle.Empty;
         private Point _appliedPt = new Point(int.MinValue, int.MinValue);
-        private Rectangle _lastRect = Rectangle.Empty;   // area do marcador pintada no quadro atual
         private bool _redraw = true;
-        private bool _dibDirty = true;
         private int _lastRender = Environment.TickCount - 100;
         private readonly List<Rectangle> _zones = new List<Rectangle>();
         // zonas calculadas uma vez por overlay: recalcular a cada movimento do mouse
         // custava caro dentro do gancho de mouse
         private readonly Dictionary<string, List<Rectangle>> _zoneCache = new Dictionary<string, List<Rectangle>>();
-        private static Bitmap _bmp;
+        private Bitmap _bmp;
         public Bitmap Frost;
+
+        // camada unica (pick/editor) ou dividida no arraste: _base = veu + contorno de todas
+        // as zonas, _hot = so a zona ativa (janela pequena, pinta em ~1/3 do tempo)
+        public const int KindNormal = 0, KindBase = 1, KindHot = 2;
+        public int Kind = KindNormal;
+        private int _hotIndex;
 
         /// <summary>Fotografa a tela antes de abrir o overlay (vira o vidro fosco).</summary>
         public static Bitmap Shoot()
@@ -1841,8 +1845,9 @@ namespace SnoopWinZones
         {
             if (disposing)
             {
-                // a superficie (_bmp/_dib) fica compartilhada entre aberturas do overlay
                 _zoneCache.Clear();
+                if (_bmp != null) { _bmp.Dispose(); _bmp = null; }
+                ReleaseDib();
             }
             base.Dispose(disposing);
         }
@@ -1863,39 +1868,8 @@ namespace SnoopWinZones
             }
         }
 
-        public static int LastUse = Environment.TickCount;
-
         // no maximo um quadro de zona a cada 24 ms: o arraste flui e nao vira fila de pinturas
         public bool ReadyForHover { get { return _mode != ModeDrag || Environment.TickCount - _lastRender >= 24; } }
-
-        /// <summary>Devolve a memoria da superficie de 1920x1080 parada (o arraste a recria,
-        /// mas ela nao fica ocupada a sessao inteira).</summary>
-        public static void ReleaseSurface()
-        {
-            if (_bmp != null) { _bmp.Dispose(); _bmp = null; }
-            ReleaseDib();
-        }
-
-        /// <summary>Mantem a superficie do tamanho do monitor antigo mudando so' a posicao.</summary>
-        public static void Retarget(Overlay o, Rectangle r)
-        {
-            o.RetargetArea(r);
-        }
-
-        private void RetargetArea(Rectangle r)
-        {
-            if (r.IsEmpty) return;
-            if (_bmp != null && (_bmp.Width == r.Width && _bmp.Height == r.Height))
-                Bounds = r;                     // mesma superficie, outra origem
-            else SetArea(r);
-        }
-
-        /// <summary>Retangulo da janela arrastada (desenhado como marca de onde ela vai cair).</summary>
-        public void SetDragWindow(Rectangle r)
-        {
-            _dragWinRect = r;
-            _appliedPt = new Point(int.MinValue, int.MinValue);
-        }
 
         /// <summary>Area desenhada. No arraste e' so' o monitor do cursor: pintar a tela
         /// virtual inteira custava ~160 ms por atualizacao e travava o movimento.</summary>
@@ -1904,14 +1878,14 @@ namespace SnoopWinZones
             if (r.IsEmpty || r == Bounds) return;
             Bounds = r;
             if (_bmp != null && (_bmp.Width != r.Width || _bmp.Height != r.Height)) { _bmp.Dispose(); _bmp = null; }
+            ReleaseDib();
             _redraw = true;
-            _lastRect = Rectangle.Empty;
-            _dibDirty = true;
         }
 
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if (Kind == KindHot) return;            // a camada quente so' aparece quando ha' zona
             if (!InitialHover.IsEmpty) { PrimeHover(InitialHover); InitialHover = Point.Empty; }
             Render();
         }
@@ -1942,6 +1916,28 @@ namespace SnoopWinZones
             // zona igual: nada muda na tela (repintar a superficie inteira a cada movimento
             // do mouse era o que deixava o arraste travado)
             if (!changed) return;
+            if (Kind == KindHot) ApplyHot(); else Render();
+        }
+
+        /// <summary>Camada quente: leva a janelinha para a zona e repinta so' ela. Zona antiga
+        /// nao precisa ser apagada: a camada de baixo ja' esta' pintada ali.</summary>
+        private void ApplyHot()
+        {
+            if (_hoverRect.IsEmpty || _hoverMon == null)
+            {
+                if (Visible) Visible = false;
+                return;
+            }
+            Rectangle a = _hoverRect;
+            a.Inflate(46, 46);
+            a.Intersect(SystemInformation.VirtualScreen);
+            if (a != Bounds) { SetArea(a); _redraw = false; }
+            if (!Visible)
+            {
+                Visible = true;
+                // acima da camada de base: mostrar de novo pode devolver a janela para baixo
+                Win32.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+            }
             Render();
         }
 
@@ -1973,6 +1969,7 @@ namespace SnoopWinZones
             _hoverZone = zi;
             _hoverMon = mm;
             _hoverRect = zr;
+            _hotIndex = zi;
             return changed;
         }
 
@@ -2349,6 +2346,7 @@ namespace SnoopWinZones
             Stopwatch swR = Stopwatch.StartNew();
             Rectangle vs = Bounds;
             if (vs.Width <= 0 || vs.Height <= 0) return;
+            if (Kind == KindHot) { RenderHot(vs, swR); return; }
             try
             {
                 // reaproveita a superficie: alocar 25 MB a cada quadro gerava pausas
@@ -2384,14 +2382,43 @@ namespace SnoopWinZones
                     }
                 }
                 Push(_bmp, vs);
-                _lastRect = _hoverRect;
-                _dibDirty = false;
                 _lastRender = Environment.TickCount;
-                LastUse = _lastRender;
                 if (swR.ElapsedMilliseconds > 80)
                     Program.Log("render lento draw=" + tDraw + " push=" + (swR.ElapsedMilliseconds - tDraw) + " total=" + swR.ElapsedMilliseconds);
             }
             catch (Exception ex) { Program.Log("render err " + ex.Message); }
+        }
+
+        /// <summary>Camada quente: so' a zona ativa, o resto transparente. Como a janela e' do tamanho
+        /// da zona (~1/3 da tela), o envio custa ~30 ms em vez de ~80.</summary>
+        private void RenderHot(Rectangle vs, Stopwatch swR)
+        {
+            if (_hoverRect.IsEmpty || _hoverMon == null) return;
+            try
+            {
+                if (_bmp == null || _bmp.Width != vs.Width || _bmp.Height != vs.Height)
+                {
+                    if (_bmp != null) _bmp.Dispose();
+                    _bmp = new Bitmap(vs.Width, vs.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                }
+                long tDraw = swR.ElapsedMilliseconds;
+                using (Graphics g = Graphics.FromImage(_bmp))
+                {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.Clear(Color.Transparent);
+                    Rectangle ur = new Rectangle(_hoverRect.X - vs.X, _hoverRect.Y - vs.Y, _hoverRect.Width, _hoverRect.Height);
+                    DrawZone(g, ur, _hotIndex, true, true);
+                    using (GraphicsPath p = Draw.Round(ur, 18))
+                    using (Pen glow = new Pen(Color.FromArgb(70, 180, 140, 255), 8f)) g.DrawPath(glow, p);
+                    using (GraphicsPath p = Draw.Round(ur, 18))
+                    using (Pen p2 = new Pen(Color.White, 3f)) g.DrawPath(p2, p);
+                }
+                Push(_bmp, vs);
+                _lastRender = Environment.TickCount;
+                if (swR.ElapsedMilliseconds > 45)
+                    Program.Log("hot lento " + vs.Width + "x" + vs.Height + " draw=" + tDraw + " total=" + swR.ElapsedMilliseconds);
+            }
+            catch (Exception ex) { Program.Log("hot err " + ex.Message); }
         }
 
         private void RenderZones(Graphics g, Rectangle vs)
@@ -2404,7 +2431,26 @@ namespace SnoopWinZones
                 {
                     Rectangle z = zs[i];
                     Rectangle r = new Rectangle(z.X - vs.X, z.Y - vs.Y, z.Width, z.Height);
-                    bool hot = m == _hoverMon && !_hoverRect.IsEmpty && _hoverRect.Contains(z);
+                    bool hot = Kind != KindBase && m == _hoverMon && !_hoverRect.IsEmpty && _hoverRect.Contains(z);
+                    DrawZone(g, r, i, hot, false);
+                }
+            }
+            if (Kind == KindBase) return;
+            if (_hoverMon != null && !_hoverRect.IsEmpty)
+            {
+                Rectangle ur = new Rectangle(_hoverRect.X - vs.X, _hoverRect.Y - vs.Y, _hoverRect.Width, _hoverRect.Height);
+                using (GraphicsPath p = Draw.Round(ur, 18))
+                using (Pen glow = new Pen(Color.FromArgb(70, 180, 140, 255), 8f)) g.DrawPath(glow, p);
+                using (GraphicsPath p = Draw.Round(ur, 18))
+                using (Pen p2 = new Pen(Color.White, 3f)) g.DrawPath(p2, p);
+            }
+        }
+
+        /// <summary>Desenha uma zona (preenchimento, borda, brilho e numero). Na camada quente o
+        /// numero vai opaco, cobrindo o numero pequeno que a camada de baixo desenhou.</summary>
+        private void DrawZone(Graphics g, Rectangle r, int index, bool hot, bool solidChip)
+        {
+                    bool inChip = solidChip && hot;
                     int rad = Math.Min(20, Math.Min(r.Width, r.Height) / 4);
                     Rectangle grad = new Rectangle(r.X, r.Y, Math.Max(2, r.Width), Math.Max(2, r.Height));
                     using (GraphicsPath p = Draw.Round(r, rad))
@@ -2435,12 +2481,12 @@ namespace SnoopWinZones
                         {
                             cp.AddEllipse(chip);
                             using (LinearGradientBrush cb = new LinearGradientBrush(new Rectangle(chip.X, chip.Y, d, d + 1),
-                                    Color.FromArgb(hot ? 235 : 150, 0, 0, 0), Color.FromArgb(hot ? 190 : 110, 0, 0, 0), 90f))
+                                    Color.FromArgb(inChip || hot ? 255 : 150, 12, 10, 26), Color.FromArgb(inChip || hot ? 245 : 110, 34, 22, 60), 90f))
                                 g.FillPath(cb, cp);
                             using (Pen pen = new Pen(Color.FromArgb(hot ? 235 : 130, 255, 255, 255), hot ? 2.4f : 1.4f)) g.DrawPath(pen, cp);
                         }
                         Font f = hot ? _fBig : _fMid;
-                        string num = (i + 1).ToString();
+                        string num = (index + 1).ToString();
                         SizeF sz = g.MeasureString(num, f);
                         using (SolidBrush tb = new SolidBrush(Color.FromArgb(245, 255, 255, 255)))
                             g.DrawString(num, f, tb, chip.X + (chip.Width - sz.Width) / 2f, chip.Y + (chip.Height - sz.Height) / 2f);
@@ -2448,21 +2494,11 @@ namespace SnoopWinZones
                     else
                     {
                         Font f = hot ? _fBig : _fMid;
-                        string num = (i + 1).ToString();
+                        string num = (index + 1).ToString();
                         SizeF sz = g.MeasureString(num, f);
                         using (SolidBrush tb = new SolidBrush(Color.FromArgb(230, 255, 255, 255)))
                             g.DrawString(num, f, tb, r.X + (r.Width - sz.Width) / 2f, r.Y + (r.Height - sz.Height) / 2f);
                     }
-                }
-            }
-            if (_hoverMon != null && !_hoverRect.IsEmpty)
-            {
-                Rectangle ur = new Rectangle(_hoverRect.X - vs.X, _hoverRect.Y - vs.Y, _hoverRect.Width, _hoverRect.Height);
-                using (GraphicsPath p = Draw.Round(ur, 18))
-                using (Pen glow = new Pen(Color.FromArgb(70, 180, 140, 255), 8f)) g.DrawPath(glow, p);
-                using (GraphicsPath p = Draw.Round(ur, 18))
-                using (Pen p2 = new Pen(Color.White, 3f)) g.DrawPath(p2, p);
-            }
         }
 
         private void RenderEdit(Graphics g, Rectangle vs)
@@ -2593,10 +2629,10 @@ namespace SnoopWinZones
         }
 
         // superficie propria (DIB): evita o GetHbitmap (copia de 25 MB) a cada quadro
-        private static IntPtr _memDc = IntPtr.Zero, _dib = IntPtr.Zero, _oldDib = IntPtr.Zero, _bits = IntPtr.Zero;
-        private static int _dibW, _dibH;
+        private IntPtr _memDc = IntPtr.Zero, _dib = IntPtr.Zero, _oldDib = IntPtr.Zero, _bits = IntPtr.Zero;
+        private int _dibW, _dibH;
 
-        private static void EnsureDib(int w, int h)
+        private void EnsureDib(int w, int h)
         {
             if (_memDc != IntPtr.Zero && _dibW == w && _dibH == h) return;
             ReleaseDib();
@@ -2611,7 +2647,7 @@ namespace SnoopWinZones
             _dibH = h;
         }
 
-        private static void ReleaseDib()
+        private void ReleaseDib()
         {
             if (_memDc != IntPtr.Zero)
             {
@@ -3574,6 +3610,12 @@ namespace SnoopWinZones
         private readonly string _dir;
         private List<Mon> _mons;
         private Overlay _overlay;
+        private Overlay _base;
+
+        private void CloseBase()
+        {
+            try { if (_base != null) { _base.Close(); _base = null; } } catch { }
+        }
         private IntPtr _mouseHook = IntPtr.Zero;
         private Win32.HookProc _mouseProc;
         private bool _dragging;
@@ -3684,15 +3726,11 @@ namespace SnoopWinZones
                 {
                     if (_overlay != null && _overlay.DragMode)
                     {
-                        Point cp = Cursor.Position;
-                        Mon cm = Monitors.FromPoint(_mons, cp);
-                        // reaproveita a mesma superficie no proximo arraste em vez de recriar
-                        if (cm != null) Overlay.Retarget(_overlay, cm.Bounds);
                         _overlay.Close();
                         _overlay = null;
+                        CloseBase();
                         return;
                     }
-                    if (Environment.TickCount - Overlay.LastUse > 4000) Overlay.ReleaseSurface();
                 }
                 catch (Exception ex) { Log("idle err " + ex.Message); }
             });
@@ -3726,6 +3764,7 @@ namespace SnoopWinZones
             try
             {
                 if (_overlay != null) { _overlay.Close(); _overlay = null; }
+                CloseBase();
                 _mons = Monitors.All();
                 bool dragMode = mode == Overlay.ModeDrag;
                 _targetWnd = Win32.GetForegroundWindow();
@@ -3733,13 +3772,16 @@ namespace SnoopWinZones
                 Overlay o = new Overlay(_mons, _cfg, mode);
                 if (dragMode)
                 {
-                    // sem capturar a tela (eram 120-170 ms de pausa quando o overlay abria)
-                    // e desenhando so' o monitor do cursor
-                    Mon cm = Monitors.FromPoint(_mons, Cursor.Position);
-                    if (cm != null) o.SetArea(cm.Bounds);
+                    // camada de baixo: veu + contorno de todas as zonas, pintada uma vez so'
+                    Overlay b = new Overlay(_mons, _cfg, mode);
+                    b.Kind = Overlay.KindBase;
+                    b.Frost = null;
+                    b.Show();
+                    _base = b;
+                    // camada de cima: so' a zona ativa, numa janela do tamanho dela
+                    o.Kind = Overlay.KindHot;
                     o.Frost = null;
-                    o.SetDragWindow(_dragRect);
-
+                    o.Bounds = new Rectangle(Cursor.Position.X, Cursor.Position.Y, 46, 46);
                 }
                 else o.Frost = Overlay.Shoot();
                 if (dragMode && !_initialHover.IsEmpty) { o.InitialHover = _initialHover; _initialHover = Point.Empty; }
@@ -3751,8 +3793,8 @@ namespace SnoopWinZones
                 });
                 o.FormClosed += new FormClosedEventHandler(delegate(object s, FormClosedEventArgs e) { if (ReferenceEquals(_overlay, o)) _overlay = null; });
                 _overlay = o;
-                o.Show();
-                if (!dragMode) { o.Activate(); o.SetHover(Cursor.Position); }
+                if (!dragMode) { o.Show(); o.Activate(); o.SetHover(Cursor.Position); }
+                else o.SetHover(Cursor.Position);   // a camada quente aparece so' quando ha' zona
             }
             catch (Exception ex) { Log("overlay err " + ex); }
         }
@@ -4161,9 +4203,6 @@ namespace SnoopWinZones
                 {
                     _lastHover = DateTime.Now;
                     _lastHoverPt = pt;
-                    Mon nm = Monitors.FromPoint(_mons, pt);
-                    if (nm != null && _overlay.Bounds != nm.Bounds) _overlay.SetArea(nm.Bounds);
-                    _overlay.SetDragWindow(Win32.Rect(_dragWnd));
                     _overlay.SetHover(pt);
                 }
             }
@@ -4189,6 +4228,7 @@ namespace SnoopWinZones
                     _overlay.Close();
                     _overlay = null;
                 }
+                CloseBase();
                 _dragWnd = IntPtr.Zero;
             }
             catch (Exception ex) { Log("drag up err " + ex.Message); }
