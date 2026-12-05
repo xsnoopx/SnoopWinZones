@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.6";
+        public const string Version = "1.0.7";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -1537,6 +1537,16 @@ namespace SnoopWinZones
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct WINDOWPLACEMENT
+        {
+            public int length, flags, showCmd;
+            public Point ptMinPosition, ptMaxPosition;
+            public Rectangle rcNormalPosition;
+        }
+        [DllImport("user32.dll")] public static extern bool GetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
+        [DllImport("user32.dll")] public static extern bool SetWindowPlacement(IntPtr h, ref WINDOWPLACEMENT p);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
         [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint flags);
@@ -1625,7 +1635,19 @@ namespace SnoopWinZones
         {
             if (h == IntPtr.Zero) return;
             bool zoomed = IsZoomed(h);
-            if (zoomed) ShowWindow(h, 9);
+            if (zoomed)
+            {
+                // janela maximizada: desmaximiza pelo placement (sincrono). ShowWindow(SW_RESTORE)
+                // e' assincrono e o SetWindowPos seguinte caia na moldura maximizada.
+                WINDOWPLACEMENT wp = new WINDOWPLACEMENT();
+                wp.length = Marshal.SizeOf(typeof(WINDOWPLACEMENT));
+                if (GetWindowPlacement(h, ref wp))
+                {
+                    wp.showCmd = 1;                     // SW_SHOWNORMAL
+                    SetWindowPlacement(h, ref wp);
+                }
+                else ShowWindow(h, 9);
+            }
             int l, t, r, b;
             FrameMargins(h, out l, out t, out r, out b);
             bool ok = SetWindowPos(h, IntPtr.Zero, z.X - l, z.Y - t, z.Width + l + r, z.Height + t + b, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
@@ -1712,8 +1734,13 @@ namespace SnoopWinZones
         private int _hoverZone = -1;
         private Mon _hoverMon;
         private Rectangle _hoverRect = Rectangle.Empty;
-        private int _anchorZone = -1;
-        private Mon _anchorMon;
+        // janela arrastada: so' junta zonas se ela ja' estava encaixada na zona de partida
+        private Rectangle _dragWinRect = Rectangle.Empty;
+        private Point _appliedPt = new Point(int.MinValue, int.MinValue);
+        private Rectangle _lastRect = Rectangle.Empty;   // area do marcador pintada no quadro atual
+        private bool _redraw = true;
+        private bool _dibDirty = true;
+        private int _lastRender = Environment.TickCount - 100;
         private readonly List<Rectangle> _zones = new List<Rectangle>();
         // zonas calculadas uma vez por overlay: recalcular a cada movimento do mouse
         // custava caro dentro do gancho de mouse
@@ -1822,6 +1849,66 @@ namespace SnoopWinZones
 
         public Point InitialHover = Point.Empty;
 
+        public bool DragMode { get { return _mode == ModeDrag; } }
+
+        public void LogZones()
+        {
+            foreach (Mon m in _mons)
+            {
+                List<Rectangle> zs = ZonesOf(m);
+                string s = "zonas " + m.Device + " " + m.Bounds + " n=" + zs.Count;
+                for (int i = 0; i < zs.Count; i++) s += " [" + zs[i].X + "," + zs[i].Y + "," + zs[i].Width + "," + zs[i].Height + "]";
+                s += " win=" + _dragWinRect;
+                Program.Log(s);
+            }
+        }
+
+        public static int LastUse = Environment.TickCount;
+
+        // no maximo um quadro de zona a cada 24 ms: o arraste flui e nao vira fila de pinturas
+        public bool ReadyForHover { get { return _mode != ModeDrag || Environment.TickCount - _lastRender >= 24; } }
+
+        /// <summary>Devolve a memoria da superficie de 1920x1080 parada (o arraste a recria,
+        /// mas ela nao fica ocupada a sessao inteira).</summary>
+        public static void ReleaseSurface()
+        {
+            if (_bmp != null) { _bmp.Dispose(); _bmp = null; }
+            ReleaseDib();
+        }
+
+        /// <summary>Mantem a superficie do tamanho do monitor antigo mudando so' a posicao.</summary>
+        public static void Retarget(Overlay o, Rectangle r)
+        {
+            o.RetargetArea(r);
+        }
+
+        private void RetargetArea(Rectangle r)
+        {
+            if (r.IsEmpty) return;
+            if (_bmp != null && (_bmp.Width == r.Width && _bmp.Height == r.Height))
+                Bounds = r;                     // mesma superficie, outra origem
+            else SetArea(r);
+        }
+
+        /// <summary>Retangulo da janela arrastada (desenhado como marca de onde ela vai cair).</summary>
+        public void SetDragWindow(Rectangle r)
+        {
+            _dragWinRect = r;
+            _appliedPt = new Point(int.MinValue, int.MinValue);
+        }
+
+        /// <summary>Area desenhada. No arraste e' so' o monitor do cursor: pintar a tela
+        /// virtual inteira custava ~160 ms por atualizacao e travava o movimento.</summary>
+        public void SetArea(Rectangle r)
+        {
+            if (r.IsEmpty || r == Bounds) return;
+            Bounds = r;
+            if (_bmp != null && (_bmp.Width != r.Width || _bmp.Height != r.Height)) { _bmp.Dispose(); _bmp = null; }
+            _redraw = true;
+            _lastRect = Rectangle.Empty;
+            _dibDirty = true;
+        }
+
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
@@ -1846,7 +1933,16 @@ namespace SnoopWinZones
         public void SetHover(Point screenPt)
         {
             if (_mode == ModeEdit) return;
-            if (ComputeHover(screenPt)) Render();
+            // zona sob o cursor continuou a mesma: nada muda na tela, nem ha' do que repintar
+            bool compute = _mode != ModeDrag || screenPt != _appliedPt;
+            if (!compute && !_redraw) return;
+            _appliedPt = screenPt;
+            bool changed = ComputeHover(screenPt);
+            _redraw = false;
+            // zona igual: nada muda na tela (repintar a superficie inteira a cada movimento
+            // do mouse era o que deixava o arraste travado)
+            if (!changed) return;
+            Render();
         }
 
         private bool ComputeHover(Point screenPt)
@@ -1855,10 +1951,11 @@ namespace SnoopWinZones
             Mon mm = null;
             int zi = -1;
             Rectangle zr = Rectangle.Empty;
+            List<Rectangle> zs = null;
             foreach (Mon m in _mons)
             {
                 if (!m.Bounds.Contains(screenPt)) continue;
-                List<Rectangle> zs = ZonesOf(m);
+                zs = ZonesOf(m);
                 for (int i = 0; i < zs.Count; i++)
                 {
                     if (zs[i].Contains(screenPt)) { zi = i; zr = zs[i]; break; }
@@ -1868,38 +1965,15 @@ namespace SnoopWinZones
             }
             if (_mode == ModeDrag)
             {
-                if (zi >= 0)
-                {
-                    if (_anchorZone < 0 || _anchorMon != mm) { _anchorMon = mm; _anchorZone = zi; }
-                    zr = SpanRect(mm, _anchorZone, zi);
-                }
-                else if (_anchorZone >= 0 && _anchorMon != null)
-                {
-                    zr = SpanRect(_anchorMon, _anchorZone, _anchorZone);
-                    mm = _anchorMon;
-                }
-                else zr = Rectangle.Empty;
-                zi = zr.IsEmpty ? -1 : 0;
+                // uma zona por vez: juntar zonas (o antigo SpanRect) fazia a janela cair
+                // em duas zonas quando o cursor passava de uma para a outra
+                if (zi < 0) { zr = Rectangle.Empty; mm = null; }
             }
             bool changed = zi != _hoverZone || mm != _hoverMon || zr != _hoverRect;
             _hoverZone = zi;
             _hoverMon = mm;
             _hoverRect = zr;
             return changed;
-        }
-
-        private Rectangle SpanRect(Mon m, int a, int b)
-        {
-            List<Rectangle> zs = ZonesOf(m);
-            if (a < 0 || a >= zs.Count || b < 0 || b >= zs.Count) return Rectangle.Empty;
-            Rectangle bounds = Rectangle.Union(zs[a], zs[b]);
-            Rectangle result = Rectangle.Empty;
-            for (int i = 0; i < zs.Count; i++)
-            {
-                if (bounds.Contains(zs[i]))
-                    result = result.IsEmpty ? zs[i] : Rectangle.Union(result, zs[i]);
-            }
-            return result;
         }
 
         public bool Hovered(out Mon m, out Rectangle rect)
@@ -2273,7 +2347,7 @@ namespace SnoopWinZones
         private void Render()
         {
             Stopwatch swR = Stopwatch.StartNew();
-            Rectangle vs = SystemInformation.VirtualScreen;
+            Rectangle vs = Bounds;
             if (vs.Width <= 0 || vs.Height <= 0) return;
             try
             {
@@ -2297,7 +2371,8 @@ namespace SnoopWinZones
                     }
                     else
                     {
-                        g.Clear(_mode == ModeEdit ? Color.FromArgb(110, 0, 0, 0) : Color.FromArgb(130, 0, 0, 0));
+                        g.Clear(_mode == ModeEdit ? Color.FromArgb(110, 0, 0, 0)
+                              : (_mode == ModeDrag ? Color.FromArgb(64, 5, 4, 14) : Color.FromArgb(130, 0, 0, 0)));
                     }
                     if (_mode == ModeEdit)
                     {
@@ -2309,6 +2384,10 @@ namespace SnoopWinZones
                     }
                 }
                 Push(_bmp, vs);
+                _lastRect = _hoverRect;
+                _dibDirty = false;
+                _lastRender = Environment.TickCount;
+                LastUse = _lastRender;
                 if (swR.ElapsedMilliseconds > 80)
                     Program.Log("render lento draw=" + tDraw + " push=" + (swR.ElapsedMilliseconds - tDraw) + " total=" + swR.ElapsedMilliseconds);
             }
@@ -2319,6 +2398,7 @@ namespace SnoopWinZones
         {
             foreach (Mon m in _mons)
             {
+                if (!m.Bounds.IntersectsWith(vs)) continue;
                 List<Rectangle> zs = ZonesOf(m);
                 for (int i = 0; i < zs.Count; i++)
                 {
@@ -2581,8 +2661,7 @@ namespace SnoopWinZones
             SIZE size = new SIZE(); size.cx = bmp.Width; size.cy = bmp.Height;
             BLENDFUNC bf = new BLENDFUNC(); bf.op = 0; bf.flags = 0; bf.alpha = 255; bf.format = 1;
             UpdateLayeredWindow(Handle, screen, ref dst, ref size, _memDc, ref src, 0, ref bf, 2);
-            ReleaseDC(IntPtr.Zero, screen);
-        }
+            ReleaseDC(IntPtr.Zero, screen);        }
     }
     internal class ConfigForm : Form
     {
@@ -3505,6 +3584,7 @@ namespace SnoopWinZones
         private DateTime _lastHover = DateTime.MinValue;
         private readonly HashSet<IntPtr> _seen = new HashSet<IntPtr>();
         private readonly System.Windows.Forms.Timer _timer;
+        private readonly System.Windows.Forms.Timer _idleTimer;
         private readonly System.Windows.Forms.Timer _snapTimer;
         private IntPtr _pendingTarget = IntPtr.Zero;
         private Mon _pendingMon;
@@ -3520,6 +3600,7 @@ namespace SnoopWinZones
         private readonly System.Windows.Forms.Control _sync = new System.Windows.Forms.Control();
         private Point _pendingPt;
         private Point _initialHover = Point.Empty;
+        private Point _lastHoverPt = Point.Empty;
         private bool _dragPending;
         private IntPtr _movingHwnd = IntPtr.Zero;
         private IntPtr _moveStartHook = IntPtr.Zero;
@@ -3582,6 +3663,8 @@ namespace SnoopWinZones
             _timer.Tick += new EventHandler(delegate(object s, EventArgs e)
             {
                 _ticks++;
+                // durante um arraste nada disso e' util e cada verificacao rouba quadros da animacao
+                if (_dragging) return;
                 int t0 = Environment.TickCount;
                 try { CheckNewWindows(); } catch (Exception ex) { Log("pins err " + ex.Message); }
                 try { RestorePlacements(); } catch (Exception ex2) { Log("restore err " + ex2.Message); }
@@ -3590,6 +3673,30 @@ namespace SnoopWinZones
                 if (dt > 150) Log("tick lento " + dt + "ms");
             });
             _timer.Start();
+
+            // sem arraste em andamento: fecha o overlay de arraste e devolve a superficie
+            _idleTimer = new System.Windows.Forms.Timer();
+            _idleTimer.Interval = 1500;
+            _idleTimer.Tick += new EventHandler(delegate(object s, EventArgs e)
+            {
+                if (_dragging) return;
+                try
+                {
+                    if (_overlay != null && _overlay.DragMode)
+                    {
+                        Point cp = Cursor.Position;
+                        Mon cm = Monitors.FromPoint(_mons, cp);
+                        // reaproveita a mesma superficie no proximo arraste em vez de recriar
+                        if (cm != null) Overlay.Retarget(_overlay, cm.Bounds);
+                        _overlay.Close();
+                        _overlay = null;
+                        return;
+                    }
+                    if (Environment.TickCount - Overlay.LastUse > 4000) Overlay.ReleaseSurface();
+                }
+                catch (Exception ex) { Log("idle err " + ex.Message); }
+            });
+            _idleTimer.Start();
 
             _snapTimer = new System.Windows.Forms.Timer();
             _snapTimer.Interval = 180;
@@ -3624,7 +3731,17 @@ namespace SnoopWinZones
                 _targetWnd = Win32.GetForegroundWindow();
                 if (!dragMode && !Win32.IsCandidate(_targetWnd)) _targetWnd = IntPtr.Zero;
                 Overlay o = new Overlay(_mons, _cfg, mode);
-                o.Frost = Overlay.Shoot();
+                if (dragMode)
+                {
+                    // sem capturar a tela (eram 120-170 ms de pausa quando o overlay abria)
+                    // e desenhando so' o monitor do cursor
+                    Mon cm = Monitors.FromPoint(_mons, Cursor.Position);
+                    if (cm != null) o.SetArea(cm.Bounds);
+                    o.Frost = null;
+                    o.SetDragWindow(_dragRect);
+
+                }
+                else o.Frost = Overlay.Shoot();
                 if (dragMode && !_initialHover.IsEmpty) { o.InitialHover = _initialHover; _initialHover = Point.Empty; }
                 o.Picked += new Action<Mon, Rectangle>(delegate(Mon m, Rectangle rect)
                 {
@@ -4040,9 +4157,13 @@ namespace SnoopWinZones
                         if (dtOver > 80) Log("overlay drag " + dtOver + "ms");
                     }
                 }
-                else if ((DateTime.Now - _lastHover).TotalMilliseconds > 60)
+                else if (_overlay.ReadyForHover && pt != _lastHoverPt)
                 {
                     _lastHover = DateTime.Now;
+                    _lastHoverPt = pt;
+                    Mon nm = Monitors.FromPoint(_mons, pt);
+                    if (nm != null && _overlay.Bounds != nm.Bounds) _overlay.SetArea(nm.Bounds);
+                    _overlay.SetDragWindow(Win32.Rect(_dragWnd));
                     _overlay.SetHover(pt);
                 }
             }
