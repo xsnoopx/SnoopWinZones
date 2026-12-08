@@ -26,11 +26,13 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.10";
+        public const string Version = "1.0.11";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
         public const string UpdatesUrl = "https://snoop-apps.pages.dev/updates.json";
+        public const string PixKey = "xsnoopx@msn.com";
+        public const string Discord = "https://discord.com/users/791789988315398165";
 
         public static readonly Color Bg = Color.FromArgb(11, 9, 16);
         public static readonly Color BgTop = Color.FromArgb(20, 14, 34);
@@ -72,6 +74,41 @@ namespace SnoopWinZones
             }
             catch { }
             return _logo;
+        }
+
+        private static Image _pixQr;
+        private static string _pixPayload;
+
+        /// <summary>QR Code Pix (mesmo do site), embutido no executavel.</summary>
+        public static Image PixQr()
+        {
+            if (_pixQr != null) return _pixQr;
+            try
+            {
+                System.IO.Stream s = typeof(Brand).Assembly.GetManifestResourceStream("SnoopWinZones.qr-pix.png");
+                if (s != null) { using (s) { _pixQr = Image.FromStream(s); } }
+            }
+            catch { }
+            return _pixQr;
+        }
+
+        /// <summary>Pix copia e cola; cai para a chave se o arquivo nao estiver embutido.</summary>
+        public static string PixPayload()
+        {
+            if (_pixPayload != null) return _pixPayload;
+            try
+            {
+                System.IO.Stream s = typeof(Brand).Assembly.GetManifestResourceStream("SnoopWinZones.pix-payload.txt");
+                if (s != null)
+                {
+                    using (s)
+                    using (System.IO.StreamReader r = new System.IO.StreamReader(s))
+                        _pixPayload = (r.ReadToEnd() ?? "").Trim();
+                }
+            }
+            catch { }
+            if (string.IsNullOrEmpty(_pixPayload)) _pixPayload = PixKey;
+            return _pixPayload;
         }
     }
 
@@ -1313,6 +1350,15 @@ namespace SnoopWinZones
                 new string[] { "menu.updates", "Verificar atualizações", "Check for updates", "Buscar actualizaciones", "Vérifier les mises à jour", "Nach Updates suchen", "Controlla aggiornamenti", "Проверить обновления", "アップデートを確認", "检查更新", "Güncellemeleri denetle" },
                 new string[] { "menu.about", "Sobre o {0}", "About {0}", "Acerca de {0}", "À propos de {0}", "Über {0}", "Informazioni su {0}", "О программе {0}", "{0} について", "关于 {0}", "{0} hakkında" },
                 new string[] { "menu.exit", "Sair", "Exit", "Salir", "Quitter", "Beenden", "Esci", "Выход", "終了", "退出", "Çıkış" },
+                new string[] { "menu.apoie", "Apoie o projeto", "Support the project", "Apoya el proyecto", "Soutenir le projet", "Projekt unterstützen", "Sostieni il progetto", "Поддержать проект", "プロジェクトを支援", "支持这个项目", "Projeyi destekle" },
+                new string[] { "donate.sub", "Os apps são gratuitos. Se quiser ajudar a manter o servidor no ar, qualquer valor faz diferença.", "The apps are free. If you want to help keep the server running, any amount makes a difference.", "Las apps son gratuitas. Si quieres ayudar a mantener el servidor en línea, cualquier cantidad hace la diferencia.", "Les applis sont gratuites. Si vous voulez aider à garder le serveur en ligne, tout montant compte.", "Die Apps sind kostenlos. Wenn Sie helfen möchten, den Server online zu halten, zählt jeder Betrag.", "Le app sono gratuite. Se vuoi aiutare a mantenere il server online, qualsiasi importo fa la differenza.", "Приложения бесплатны. Если хотите помочь держать сервер в сети, любая сумма важна.", "アプリは無料です。サーバーを維持するために、どんな金額でも助かります。", "应用是免费的。如果你想帮助服务器继续运行，任何金额都有意义。", "Uygulamalar ücretsiz. Sunucuyu ayakta tutmaya yardımcı olmak isterseniz her tutar önemlidir." },
+                new string[] { "donate.now", "Doar agora", "Donate now", "Donar ahora", "Donner maintenant", "Jetzt spenden", "Dona ora", "Поддержать сейчас", "今すぐ支援", "现在捐赠", "Şimdi bağış yap" },
+                new string[] { "donate.copy", "Copiar código Pix", "Copy Pix code", "Copiar código Pix", "Copier le code Pix", "Pix-Code kopieren", "Copia codice Pix", "Копировать код Pix", "Pixコードをコピー", "复制 Pix 代码", "Pix kodunu kopyala" },
+                new string[] { "donate.copied", "Código Pix copiado! Abra o app do banco e use Pix › Copiar e colar.", "Pix code copied! Open your bank app and use Pix › Copy and paste.", "¡Código Pix copiado! Abre la app del banco y usa Pix › Copiar y pegar.", "Code Pix copié ! Ouvrez l'appli de votre banque et utilisez Pix › Copier-coller.", "Pix-Code kopiert! Öffnen Sie Ihre Bank-App und nutzen Sie Pix › Einfügen.", "Codice Pix copiato! Apri l'app della banca e usa Pix › Copia e incolla.", "Код Pix скопирован! Откройте приложение банка и выберите Pix › Вставить.", "Pixコードをコピーしました。銀行アプリでPix › コピーして貼り付けを使ってください。", "Pix 代码已复制！打开银行应用，选择 Pix › 复制粘贴。", "Pix kodu kopyalandı! Banka uygulamanızı açıp Pix › Kopyala ve yapıştır kullanın." },
+                new string[] { "donate.failed", "Não foi possível copiar. Selecione o texto manualmente.", "Could not copy. Select the text manually.", "No se pudo copiar. Selecciona el texto manualmente.", "Impossible de copier. Sélectionnez le texte manuellement.", "Kopieren nicht möglich. Wählen Sie den Text manuell aus.", "Impossibile copiare. Seleziona il testo manualmente.", "Не удалось скопировать. Выделите текст вручную.", "コピーできませんでした。手動でテキストを選択してください。", "无法复制，请手动选择文本。", "Kopyalanamadı. Metni elle seçin." },
+                new string[] { "donate.key", "Chave: {0}  ·  qualquer valor  ·  obrigado!", "Key: {0}  ·  any amount  ·  thank you!", "Clave: {0}  ·  cualquier cantidad  ·  ¡gracias!", "Clé : {0}  ·  tout montant  ·  merci !", "Schlüssel: {0}  ·  jeder Betrag  ·  danke!", "Chiave: {0}  ·  qualsiasi importo  ·  grazie!", "Ключ: {0}  ·  любая сумма  ·  спасибо!", "キー: {0}  ·  金額自由  ·  ありがとう！", "密钥：{0}  ·  任意金额  ·  谢谢！", "Anahtar: {0}  ·  her tutar  ·  teşekkürler!" },
+                new string[] { "donate.scan", "Aponte a câmera do seu banco para o QR Code ou copie o código e cole no app.", "Point your bank app at the QR code, or copy the code and paste it in the app.", "Apunta la cámara de tu banco al QR o copia el código y pégalo en la app.", "Scannez le QR avec votre banque, ou copiez le code et collez-le dans l'appli.", "Scannen Sie den QR-Code mit Ihrer Bank-App oder kopieren Sie den Code.", "Inquadra il QR con l'app della banca oppure copia il codice e incollalo.", "Наведите камеру банка на QR-код или скопируйте код и вставьте в приложении.", "銀行アプリでQRを読み取るか、コードをコピーして貼り付けてください。", "用银行应用扫描二维码，或复制代码粘贴到应用中。", "Banka uygulamanızla QR'ı okutun ya da kodu kopyalayıp uygulamaya yapıştırın." },
+                new string[] { "donate.discord", "Falar no Discord", "Chat on Discord", "Hablar en Discord", "Discuter sur Discord", "Auf Discord schreiben", "Parla su Discord", "Написать в Discord", "Discordで話す", "在 Discord 联系", "Discord'da konuş" },
                 new string[] { "tip.uptodate", "Você já está na versão mais recente (v{0}).", "You are on the latest version (v{0}).", "Ya tienes la última versión (v{0}).", "Vous êtes à jour (v{0}).", "Sie sind aktuell (v{0}).", "Hai già l'ultima versione (v{0}).", "У вас последняя версия (v{0}).", "最新バージョンです (v{0})。", "已是最新版本 (v{0})。", "En son sürümdesiniz (v{0})." },
                 new string[] { "upd.title", "Atualização disponível", "Update available", "Actualización disponible", "Mise à jour disponible", "Update verfügbar", "Aggiornamento disponibile", "Доступно обновление", "アップデートがあります", "有可用更新", "Güncelleme var" },
                 new string[] { "upd.version", "versão {0}  →  {1}", "version {0}  →  {1}", "versión {0}  →  {1}", "version {0}  →  {1}", "Version {0}  →  {1}", "versione {0}  →  {1}", "версия {0}  →  {1}", "バージョン {0}  →  {1}", "版本 {0}  →  {1}", "sürüm {0}  →  {1}" },
@@ -1655,6 +1701,24 @@ namespace SnoopWinZones
             Program.Log("  setpos ok=" + ok + " err=" + err + " zoomed=" + zoomed + " bordas=" + l + "," + t + "," + r + "," + b);
         }
 
+        // passo da animacao: move a moldura da janela sem mexer no foco nem forcar repintura
+        public static void ShowFrame(IntPtr h, Rectangle frame)
+        {
+            if (h == IntPtr.Zero || frame.IsEmpty) return;
+            int l, t, r, b;
+            RECT wr, fr;
+            if (!GetWindowRect(h, out wr)) return;
+            if (DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out fr, Marshal.SizeOf(typeof(RECT))) != 0) fr = wr;
+            l = fr.Left - wr.Left; t = fr.Top - wr.Top;
+            r = wr.Right - fr.Right; b = wr.Bottom - fr.Bottom;
+            if (l < 0 || l > 64) l = 0;
+            if (t < 0 || t > 64) t = 0;
+            if (r < 0 || r > 64) r = 0;
+            if (b < 0 || b > 64) b = 0;
+            SetWindowPos(h, IntPtr.Zero, frame.X - l, frame.Y - t, frame.Width + l + r, frame.Height + t + b,
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | 0x0010);
+        }
+
         // cache do nome do exe por PID: abrir o processo a cada janela a cada tick
         // deixava a thread da UI ocupada e travava o gancho do mouse
         private static readonly Dictionary<uint, string> _exeByPid = new Dictionary<uint, string>();
@@ -1751,6 +1815,11 @@ namespace SnoopWinZones
         public const int KindNormal = 0, KindBase = 1, KindHot = 2;
         public int Kind = KindNormal;
         private int _hotIndex;
+        // zona ativa no arraste: retangulo estoavel e o passo da animacao (0 = parada)
+        private Rectangle _hotTarget = Rectangle.Empty;
+        private double _hotL, _hotT, _hotW, _hotH;
+        private int _hotStep, _hotFrames;
+        private bool _hotVisible;
 
         /// <summary>Fotografa a tela antes de abrir o overlay (vira o vidro fosco).</summary>
         public static Bitmap Shoot()
@@ -1818,7 +1887,9 @@ namespace SnoopWinZones
             {
                 CreateParams cp = base.CreateParams;
                 cp.ExStyle |= 0x80000 | 0x80;
-                if (_mode == ModeDrag) cp.ExStyle |= 0x20 | 0x08000000;
+                // com o overlay fora do Alt+Tab, ele nunca vira a "janela ativa" (o que faria
+                // o encaixe por atalho mover o veu em vez da janela de verdade)
+                if (_mode == ModeDrag) cp.ExStyle |= 0x20 | 0x08000000 | 0x80;
                 return cp;
             }
         }
@@ -1854,6 +1925,90 @@ namespace SnoopWinZones
 
         public Point InitialHover = Point.Empty;
 
+        /// <summary>Janela arrastada, para a zona ativa crescer a partir do canto mais proximo dela.</summary>
+        public Rectangle DragWin = Rectangle.Empty;
+
+        public bool HotVisible { get { return _hotVisible; } }
+
+        /// <summary>Esconde a zona ativa (saiu de todas as zonas).</summary>
+        public void HideHot()
+        {
+            _hotVisible = false;
+            _hotTarget = Rectangle.Empty;
+            _hotStep = 0;
+            if (Visible) Visible = false;
+        }
+
+        /// <summary>Mostra a zona ativa no alvo, crescendo a partir do canto da zona mais perto
+        /// da janela arrastada. A animacao continua no StepHot, fora do gancho do mouse.</summary>
+        public void ShowHot(Rectangle target, int fromCorner)
+        {
+            if (target.IsEmpty) { HideHot(); return; }
+            _hotTarget = target;
+            _hotFrames = 0;
+            if (!_hotVisible || _hotStep == 0)
+            {
+                // canto de ancoragem: 0 NW, 1 NE, 2 SW, 3 SE
+                int x0 = (fromCorner == 1 || fromCorner == 3) ? target.Right : target.Left;
+                int y0 = (fromCorner >= 2) ? target.Bottom : target.Top;
+                int w0 = Math.Max(22, (int)(target.Width * 0.12));
+                int h0 = Math.Max(22, (int)(target.Height * 0.12));
+                int x1 = (fromCorner == 1 || fromCorner == 3) ? x0 - w0 : x0;
+                int y1 = (fromCorner >= 2) ? y0 - h0 : y0;
+                _hotL = x1; _hotT = y1; _hotW = w0; _hotH = h0;
+                _hotStep = 1;
+                PlaceHot();
+            }
+            else _hotStep = 1;
+        }
+
+        /// <summary>Um passo da animacao da zona ativa. Devolve verdadeiro enquanto anima.</summary>
+        public bool StepHot()
+        {
+            if (_hotStep == 0) return false;
+            _hotFrames++;
+            double w = _hotTarget.Width, h = _hotTarget.Height;
+            if (_hotFrames > 2) { _hotL = _hotTarget.X; _hotT = _hotTarget.Y; _hotW = w; _hotH = h; }
+            else
+            {
+                double e = _hotFrames >= 2 ? 0.80 : 0.55;
+                _hotW += (w - _hotW) * e;
+                _hotH += (h - _hotH) * e;
+                // o canto ancorado fica parado: a zona "puxa" para o lugar final
+                if (_hotL + _hotW / 2 < _hotTarget.X + w / 2) _hotL = _hotTarget.X;
+                else _hotL = _hotTarget.Right - _hotW;
+                if (_hotT + _hotH / 2 < _hotTarget.Y + h / 2) _hotT = _hotTarget.Y;
+                else _hotT = _hotTarget.Bottom - _hotH;
+            }
+            PlaceHot();
+            if (_hotFrames < 3) return true;
+            _hotStep = 0;
+            return false;
+        }
+
+        /// <summary>Retangulo atual da zona ativa (animado).</summary>
+        public Rectangle HotRect
+        {
+            get { return new Rectangle((int)Math.Round(_hotL), (int)Math.Round(_hotT), Math.Max(1, (int)Math.Round(_hotW)), Math.Max(1, (int)Math.Round(_hotH))); }
+        }
+
+        private void PlaceHot()
+        {
+            Rectangle r = HotRect;
+            r.Inflate(46, 46);
+            r.Intersect(SystemInformation.VirtualScreen);
+            if (r.IsEmpty) return;
+            if (r != Bounds) { SetArea(r); _redraw = false; }
+            if (!_hotVisible)
+            {
+                _hotVisible = true;
+                // acima das demais janelas sem roubar o foco do arraste
+                Win32.ShowWindow(Handle, 8);
+                Win32.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0040);
+            }
+            if (ReadyForHover) Render();
+        }
+
         public bool DragMode { get { return _mode == ModeDrag; } }
 
         public void LogZones()
@@ -1869,7 +2024,7 @@ namespace SnoopWinZones
         }
 
         // no maximo um quadro de zona a cada 24 ms: o arraste flui e nao vira fila de pinturas
-        public bool ReadyForHover { get { return _mode != ModeDrag || Environment.TickCount - _lastRender >= 24; } }
+        public bool ReadyForHover { get { return _mode != ModeDrag || Environment.TickCount - _lastRender >= 8; } }
 
         /// <summary>Area desenhada. No arraste e' so' o monitor do cursor: pintar a tela
         /// virtual inteira custava ~160 ms por atualizacao e travava o movimento.</summary>
@@ -1916,30 +2071,10 @@ namespace SnoopWinZones
             // zona igual: nada muda na tela (repintar a superficie inteira a cada movimento
             // do mouse era o que deixava o arraste travado)
             if (!changed) return;
-            if (Kind == KindHot) ApplyHot(); else Render();
-        }
-
-        /// <summary>Camada quente: leva a janelinha para a zona e repinta so' ela. Zona antiga
-        /// nao precisa ser apagada: a camada de baixo ja' esta' pintada ali.</summary>
-        private void ApplyHot()
-        {
-            if (_hoverRect.IsEmpty || _hoverMon == null)
-            {
-                if (Visible) Visible = false;
-                return;
-            }
-            Rectangle a = _hoverRect;
-            a.Inflate(46, 46);
-            a.Intersect(SystemInformation.VirtualScreen);
-            if (a != Bounds) { SetArea(a); _redraw = false; }
-            if (!Visible)
-            {
-                Visible = true;
-                // acima da camada de base: mostrar de novo pode devolver a janela para baixo
-                Win32.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
-            }
+            if (Kind == KindHot) return;    // a camada quente e' animada pelo App (ShowHot/StepHot)
             Render();
         }
+
 
         private bool ComputeHover(Point screenPt)
         {
@@ -2393,7 +2528,8 @@ namespace SnoopWinZones
         /// da zona (~1/3 da tela), o envio custa ~30 ms em vez de ~80.</summary>
         private void RenderHot(Rectangle vs, Stopwatch swR)
         {
-            if (_hoverRect.IsEmpty || _hoverMon == null) return;
+            Rectangle hr = HotRect;
+            if (hr.IsEmpty) return;
             try
             {
                 if (_bmp == null || _bmp.Width != vs.Width || _bmp.Height != vs.Height)
@@ -2406,7 +2542,7 @@ namespace SnoopWinZones
                 {
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                     g.Clear(Color.Transparent);
-                    Rectangle ur = new Rectangle(_hoverRect.X - vs.X, _hoverRect.Y - vs.Y, _hoverRect.Width, _hoverRect.Height);
+                    Rectangle ur = new Rectangle(hr.X - vs.X, hr.Y - vs.Y, hr.Width, hr.Height);
                     DrawZone(g, ur, _hotIndex, true, true);
                     using (GraphicsPath p = Draw.Round(ur, 18))
                     using (Pen glow = new Pen(Color.FromArgb(70, 180, 140, 255), 8f)) g.DrawPath(glow, p);
@@ -2914,6 +3050,13 @@ namespace SnoopWinZones
             save.Bounds = R(587, 944, 194, 60);
             save.Click += new EventHandler(Save_Click);
 
+            SNButton donate = new SNButton();
+            donate.Text = Lang.T("menu.apoie");
+            donate.Ghost = true;
+            donate.Font = F(15f, FontStyle.Regular);
+            donate.Bounds = R(286, 944, 282, 60);
+            donate.Click += new EventHandler(delegate(object s, EventArgs e) { new DonateForm().Show(); });
+
             SNButton closeBtn = new SNButton();
             closeBtn.Text = Lang.T("close");
             closeBtn.Ghost = true;
@@ -2935,6 +3078,7 @@ namespace SnoopWinZones
             Controls.Add(update);
             Controls.Add(forget);
             Controls.Add(edit);
+            Controls.Add(donate);
             Controls.Add(save);
             Controls.Add(closeBtn);
 
@@ -3582,6 +3726,185 @@ namespace SnoopWinZones
         }
     }
 
+    /// <summary>Cartao "Apoie o projeto": QR Code Pix, botao de copiar o pix e Discord.</summary>
+    internal class DonateForm : Form
+    {
+        private const int CW = 640;
+        private const int CH = 452;
+
+        private readonly SNButton _btnNow;
+        private readonly SNButton _btnCopy;
+        private readonly SNButton _btnDiscord;
+        private readonly SNButton _btnClose;
+        private string _status = "";
+        private Bitmap _static;
+
+        public DonateForm()
+        {
+            Text = Lang.T("menu.apoie") + " - " + Brand.Name;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(CW, CH);
+            BackColor = Brand.Bg;
+            ForeColor = Brand.Text;
+            Font = new Font("Segoe UI", 9f);
+            DoubleBuffered = true;
+            KeyPreview = true;
+            TopMost = true;
+            ShowInTaskbar = false;
+            try { Region = new Region(Draw.Round(new Rectangle(0, 0, CW, CH), 26)); } catch { }
+
+            _btnClose = new SNButton();
+            _btnClose.Ghost = true;
+            _btnClose.Icon = Draw.Ico.Close;
+            _btnClose.Bounds = new Rectangle(CW - 76, 26, 48, 48);
+            _btnClose.Click += new EventHandler(delegate(object s, EventArgs e) { Close(); });
+
+            _btnNow = new SNButton();
+            _btnNow.Text = Lang.T("donate.now");
+            _btnNow.Accent = true;
+            _btnNow.Font = new Font("Segoe UI Semibold", 12f);
+            _btnNow.Bounds = new Rectangle(224, 134, 376, 54);
+            _btnNow.Click += new EventHandler(delegate(object s, EventArgs e) { CopyPix(); });
+
+            _btnCopy = new SNButton();
+            _btnCopy.Text = Lang.T("donate.copy");
+            _btnCopy.Ghost = true;
+            _btnCopy.Font = new Font("Segoe UI", 11.5f);
+            _btnCopy.Bounds = new Rectangle(224, 196, 376, 50);
+            _btnCopy.Click += new EventHandler(delegate(object s, EventArgs e) { CopyPix(); });
+
+            _btnDiscord = new SNButton();
+            _btnDiscord.Text = Lang.T("donate.discord");
+            _btnDiscord.Ghost = true;
+            _btnDiscord.Font = new Font("Segoe UI", 11.5f);
+            _btnDiscord.Bounds = new Rectangle(224, 254, 376, 50);
+            _btnDiscord.Click += new EventHandler(delegate(object s, EventArgs e)
+            {
+                try { Process.Start(Brand.Discord); } catch { }
+            });
+
+            Controls.Add(_btnNow);
+            Controls.Add(_btnCopy);
+            Controls.Add(_btnDiscord);
+            Controls.Add(_btnClose);
+
+            KeyDown += new KeyEventHandler(delegate(object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); });
+            BuildStatic();
+        }
+
+        private void CopyPix()
+        {
+            try
+            {
+                Clipboard.SetText(Brand.PixPayload());
+                _status = Lang.T("donate.copied");
+            }
+            catch { _status = Lang.T("donate.failed"); }
+            Invalidate();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x84)
+            {
+                base.WndProc(ref m);
+                if ((int)m.Result == 1) m.Result = (IntPtr)2;
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            // QR Code sobre um quadrado claro, como no site
+            Rectangle qr = new Rectangle(40, 134, 164, 164);
+            using (GraphicsPath p = Draw.Round(qr, 18))
+            using (SolidBrush b = new SolidBrush(Color.FromArgb(246, 255, 255, 255))) g.FillPath(b, p);
+            Image img = Brand.PixQr();
+            if (img != null) g.DrawImage(img, new Rectangle(qr.X + 8, qr.Y + 8, qr.Width - 16, qr.Height - 16));
+
+            using (Font fk = new Font("Segoe UI", 10f))
+            using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
+                Draw.Text(g, Lang.F("donate.key", Brand.PixKey), fk, Color.FromArgb(230, 230, 222, 248), new Rectangle(40, 306, 560, 24), sf);
+
+            using (Font fs = new Font("Segoe UI", 9.5f))
+            using (StringFormat sf = Wrap())
+                Draw.Text(g, Lang.T("donate.scan"), fs, Color.FromArgb(196, 188, 178, 210), new Rectangle(40, 332, 556, 44), sf);
+
+            if (_status.Length > 0)
+            {
+                using (Font fs = new Font("Segoe UI", 9.5f))
+                using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
+                    Draw.Text(g, _status, fs, Color.FromArgb(242, 186, 156, 255), new Rectangle(40, 382, 560, 26), sf);
+            }
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            if (_static == null) BuildStatic();
+            if (_static != null) e.Graphics.DrawImageUnscaled(_static, 0, 0);
+        }
+
+        /// <summary>Fundo, cartao de vidro, logo e textos fixos (desenhados uma vez).</summary>
+        private void BuildStatic()
+        {
+            if (_static != null) _static.Dispose();
+            _static = new Bitmap(Width, Height);
+            using (Graphics g = Graphics.FromImage(_static))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                Bitmap bd = Draw.Backdrop(Width, Height);
+                if (bd != null) g.DrawImageUnscaled(bd, 0, 0);
+                else using (SolidBrush b = new SolidBrush(Brand.Bg)) g.FillRectangle(b, 0, 0, Width, Height);
+                Draw.GlassCard(g, new Rectangle(14, 14, Width - 28, Height - 28), 24, 54);
+
+                Image logo = Brand.Logo();
+                Rectangle lr = new Rectangle(38, 34, 64, 64);
+                if (logo != null)
+                {
+                    GraphicsState st = g.Save();
+                    using (GraphicsPath gp = Draw.Round(lr, 18)) { g.SetClip(gp, CombineMode.Intersect); g.DrawImage(logo, lr); }
+                    g.Restore(st);
+                }
+                using (GraphicsPath lp = Draw.Round(lr, 18))
+                using (Pen pen = new Pen(Color.FromArgb(170, 255, 255, 255), 1.3f)) g.DrawPath(pen, lp);
+
+                using (Font ft = new Font("Segoe UI Semibold", 19f))
+                using (StringFormat sf = Draw.Align(ContentAlignment.MiddleLeft))
+                    Draw.Text(g, Lang.T("menu.apoie"), ft, Color.White, new Rectangle(120, 30, 400, 34), sf);
+
+                using (Font fv = new Font("Segoe UI", 10.5f))
+                using (StringFormat sf = Wrap())
+                    Draw.Text(g, Lang.T("donate.sub"), fv, Color.FromArgb(228, 218, 210, 242), new Rectangle(121, 66, 462, 58), sf);
+            }
+            AssignDonateBacking();
+            Invalidate();
+        }
+
+        /// <summary>Texto com quebra de linha (o Align padrao desenha em linha unica).</summary>
+        private static StringFormat Wrap()
+        {
+            StringFormat sf = new StringFormat();
+            sf.Alignment = StringAlignment.Near;
+            sf.LineAlignment = StringAlignment.Near;
+            sf.Trimming = StringTrimming.EllipsisWord;
+            return sf;
+        }
+
+        private void AssignDonateBacking()
+        {
+            foreach (Control c in Controls)
+            {
+                SNButton b = c as SNButton;
+                if (b != null) { b.Backing = _static; b.Invalidate(); }
+            }
+        }
+    }
+
     internal class MsgWindow : NativeWindow
     {
         public event Action<int> HotKey;
@@ -3647,6 +3970,10 @@ namespace SnoopWinZones
         private IntPtr _movingHwnd = IntPtr.Zero;
         private IntPtr _moveStartHook = IntPtr.Zero;
         private Win32.WinEventProc _moveStartProc;
+        private System.Windows.Forms.Timer _hotTimer;   // animacao da zona ativa (fora do gancho)
+        private bool _hotPending;
+        private bool _hotNoZone;
+        private Point _hotPt;
 
         private ContextMenuStrip _menu;
 
@@ -3736,6 +4063,11 @@ namespace SnoopWinZones
             });
             _idleTimer.Start();
 
+            // animacao da zona ativa: roda na fila da UI, nunca dentro do gancho do mouse
+            _hotTimer = new System.Windows.Forms.Timer();
+            _hotTimer.Interval = 12;
+            _hotTimer.Tick += new EventHandler(delegate(object s, EventArgs e) { HotAnimTick(); });
+
             _snapTimer = new System.Windows.Forms.Timer();
             _snapTimer.Interval = 180;
             _snapTimer.Tick += new EventHandler(delegate(object s, EventArgs e)
@@ -3781,6 +4113,7 @@ namespace SnoopWinZones
                     // camada de cima: so' a zona ativa, numa janela do tamanho dela
                     o.Kind = Overlay.KindHot;
                     o.Frost = null;
+                    o.DragWin = Win32.FrameRect(_dragWnd);
                     o.Bounds = new Rectangle(Cursor.Position.X, Cursor.Position.Y, 46, 46);
                 }
                 else o.Frost = Overlay.Shoot();
@@ -3805,6 +4138,8 @@ namespace SnoopWinZones
             IntPtr h = Win32.GetForegroundWindow();
             Log("snap zone=" + zone + " fg=" + h + " cand=" + Win32.IsCandidate(h));
             if (!Win32.IsCandidate(h)) return;
+            // o overlay nao aparece no Alt+Tab, mas se acontecer o atalho moveria o veu
+            if (_overlay != null && h == _overlay.Handle && _dragWnd != IntPtr.Zero && Win32.IsWindow(_dragWnd)) h = _dragWnd;
             Mon m = Monitors.FromWindow(_mons, h);
             SnapWindow(h, m, zone);
         }
@@ -3821,8 +4156,91 @@ namespace SnoopWinZones
         {
             if (h == IntPtr.Zero || r.IsEmpty) return;
             Log("  -> " + r);
-            Win32.Snap(h, r);
+            SnapAnimated(h, r);
             RecordPlacement(h);
+        }
+
+        // animacao do encaixe: a janela desliza ate a zona em ~110 ms, com ease-out.
+        // sem isso ela "pisca" no lugar novo e parece travada
+        private readonly Dictionary<IntPtr, int> _snapGen = new Dictionary<IntPtr, int>();
+        private System.Windows.Forms.Timer _snapAnimTimer;
+
+        private System.Windows.Forms.Timer SnapAnimTimer
+        {
+            get
+            {
+                if (_snapAnimTimer == null)
+                {
+                    _snapAnimTimer = new System.Windows.Forms.Timer();
+                    _snapAnimTimer.Interval = 12;
+                    _snapAnimTimer.Tick += new EventHandler(delegate(object s, EventArgs e) { SnapAnimTick(); });
+                }
+                return _snapAnimTimer;
+            }
+        }
+
+        private void SnapAnimated(IntPtr h, Rectangle target)
+        {
+            if (!Win32.IsCandidate(h)) { Win32.Snap(h, target); return; }
+            int gen;
+            if (!_snapGen.TryGetValue(h, out gen)) gen = 0;
+            gen++;
+            _snapGen[h] = gen;
+            System.Windows.Forms.Timer timer = SnapAnimTimer;
+            if (!timer.Enabled) timer.Start();
+            SnapAnimItem it = new SnapAnimItem();
+            it.Gen = gen;
+            it.Target = target;
+            it.From = Win32.FrameRect(h);
+            it.FromZoomed = Win32.IsZoomed(h);
+            it.Anim = _snapJob.Count < 3 && it.From.Width > 60 && it.From.Height > 60;
+            it.Start = Environment.TickCount;
+            _snapJob[h] = it;
+            if (!it.Anim) Win32.Snap(h, target);
+        }
+
+        private class SnapAnimItem
+        {
+            public int Gen;
+            public Rectangle From, Target;
+            public bool FromZoomed, Anim;
+            public int Start;
+        }
+
+        private readonly Dictionary<IntPtr, SnapAnimItem> _snapJob = new Dictionary<IntPtr, SnapAnimItem>();
+
+        private void SnapAnimTick()
+        {
+            try
+            {
+                if (_snapJob.Count == 0) { _snapAnimTimer.Stop(); return; }
+                List<IntPtr> done = null;
+                foreach (KeyValuePair<IntPtr, SnapAnimItem> kv in new List<KeyValuePair<IntPtr, SnapAnimItem>>(_snapJob))
+                {
+                    IntPtr h = kv.Key;
+                    SnapAnimItem it = kv.Value;
+                    int g;
+                    bool known = _snapGen.TryGetValue(h, out g);
+                    if (!known || g != it.Gen || !Win32.IsWindow(h)) { if (done == null) done = new List<IntPtr>(); done.Add(h); continue; }
+                    double t = (Environment.TickCount - it.Start) / 110.0;
+                    if (!it.Anim || t >= 1 || !Win32.IsCandidate(h))
+                    {
+                        Win32.Snap(h, it.Target);
+                        if (done == null) done = new List<IntPtr>(); done.Add(h);
+                        continue;
+                    }
+                    double e = 1 - Math.Pow(1 - t, 3);   // ease-out
+                    Rectangle to = new Rectangle(
+                        it.From.X + (int)Math.Round((it.Target.X - it.From.X) * e),
+                        it.From.Y + (int)Math.Round((it.Target.Y - it.From.Y) * e),
+                        it.From.Width + (int)Math.Round((it.Target.Width - it.From.Width) * e),
+                        it.From.Height + (int)Math.Round((it.Target.Height - it.From.Height) * e));
+                    Win32.ShowFrame(h, to);
+                }
+                if (done != null) foreach (IntPtr h in done) { _snapJob.Remove(h); _snapGen.Remove(h); }
+                if (_snapJob.Count == 0) _snapAnimTimer.Stop();
+            }
+            catch (Exception ex) { Log("snap anim err " + ex.Message); try { _snapJob.Clear(); } catch { _snapAnimTimer.Stop(); } }
         }
 
         private void MoveEnd(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
@@ -3942,6 +4360,7 @@ namespace SnoopWinZones
             }
             menu.Items.Add(langMenu);
             menu.Items.Add(Lang.T("menu.updates"), null, new EventHandler(delegate(object s, EventArgs e) { CheckUpdatesNow(); }));
+            menu.Items.Add(Lang.T("menu.apoie"), null, new EventHandler(delegate(object s, EventArgs e) { OpenDonate(); }));
             menu.Items.Add(Lang.F("menu.about", Brand.Name), null, new EventHandler(delegate(object s, EventArgs e) { About(); }));
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Lang.T("menu.exit"), null, new EventHandler(delegate(object s, EventArgs e) { Quit(); }));
@@ -3963,6 +4382,19 @@ namespace SnoopWinZones
                 _tray.Text = Brand.Name + " (Ctrl+Alt+Z)";
             }
             catch (Exception ex) { Log("lang err " + ex.Message); }
+        }
+
+        private DonateForm _donate;
+
+        private void OpenDonate()
+        {
+            try
+            {
+                if (_donate != null && !_donate.IsDisposed) { _donate.Activate(); return; }
+                _donate = new DonateForm();
+                _donate.Show();
+            }
+            catch (Exception ex) { Log("donate err " + ex.Message); }
         }
 
         private void About()
@@ -4199,14 +4631,62 @@ namespace SnoopWinZones
                         if (dtOver > 80) Log("overlay drag " + dtOver + "ms");
                     }
                 }
-                else if (_overlay.ReadyForHover && pt != _lastHoverPt)
+                if (_overlay != null)
                 {
-                    _lastHover = DateTime.Now;
-                    _lastHoverPt = pt;
+                    // so' calcula a zona aqui (barato): a pintura e' do timer da zona ativa
+                    if (pt != _lastHoverPt) { _lastHover = DateTime.Now; _lastHoverPt = pt; }
                     _overlay.SetHover(pt);
+                }
+                // a zona ativa cresce a partir da janela: o desenho vai para a fila
+                _hotPt = pt;
+                if (!_hotPending)
+                {
+                    _hotPending = true;
+                    try { _sync.BeginInvoke(new Action(HotTick)); } catch { _hotPending = false; }
                 }
             }
             catch (Exception ex) { Log("drag move err " + ex.Message); }
+        }
+
+        /// <summary>Zona ativa do arraste: mostra a zona sob o cursor crescendo a partir do
+        /// canto mais proximo da janela arrastada, anima em alguns quadros e repinta.</summary>
+        private void HotTick()
+        {
+            _hotPending = false;
+            try
+            {
+                if (!_dragging || _overlay == null || !_overlay.DragMode) { _hotTimer.Stop(); return; }
+                Point pt = _hotPt;
+                _overlay.SetHover(pt);
+                Mon hm; Rectangle hz;
+                _hotNoZone = !_overlay.Hovered(out hm, out hz);
+                if (!_hotNoZone)
+                {
+                    Rectangle from = _overlay.DragWin;
+                    if (from.IsEmpty) from = new Rectangle(pt.X, pt.Y, 1, 1);
+                    int cx = from.Left + from.Width / 2, cy = from.Top + from.Height / 2;
+                    int corner = (pt.X >= cx ? 1 : 0) + (pt.Y >= cy ? 2 : 0);
+                    _overlay.ShowHot(hz, corner);
+                    if (!_hotTimer.Enabled) _hotTimer.Start();
+                }
+                else
+                {
+                    _overlay.HideHot();
+                    _hotTimer.Stop();
+                }
+            }
+            catch (Exception ex) { Log("hot err " + ex.Message); _hotTimer.Stop(); }
+        }
+
+        private void HotAnimTick()
+        {
+            try
+            {
+                if (_overlay == null || !_overlay.DragMode) { _hotTimer.Stop(); return; }
+                if (_hotNoZone) { _hotTimer.Stop(); return; }
+                if (!_overlay.StepHot()) _hotTimer.Stop();
+            }
+            catch (Exception ex) { Log("hot anim err " + ex.Message); _hotTimer.Stop(); }
         }
 
         private void DragUp()
@@ -4232,6 +4712,7 @@ namespace SnoopWinZones
                 _dragWnd = IntPtr.Zero;
             }
             catch (Exception ex) { Log("drag up err " + ex.Message); }
+            finally { try { _hotTimer.Stop(); } catch { } }
         }
 
         private void MoveStart(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
