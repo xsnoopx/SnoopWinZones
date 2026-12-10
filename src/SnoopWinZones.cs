@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.11";
+        public const string Version = "1.0.12";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -1422,14 +1422,22 @@ namespace SnoopWinZones
             return null;
         }
 
-        public void RememberPosition(string exe, string device, Rectangle norm)
+        /// <summary>Guarda onde a janela ficou. Devolve falso quando nada mudou (o arraste de
+        /// um pixel gravava o arquivo todo a cada solta).</summary>
+        public bool RememberPosition(string exe, string device, Rectangle norm)
         {
-            if (exe == null || device == null || norm.Width <= 0 || norm.Height <= 0) return;
+            if (exe == null || device == null || norm.Width <= 0 || norm.Height <= 0) return false;
             Placement p = FindPlacement(exe);
             if (p == null) { p = new Placement(); p.Exe = exe; Positions.Add(p); }
+            if (p != null
+                    && string.Equals(p.Device, device, StringComparison.OrdinalIgnoreCase)
+                    && Math.Abs(p.R.X - norm.X) < 2 && Math.Abs(p.R.Y - norm.Y) < 2
+                    && Math.Abs(p.R.Width - norm.Width) < 2 && Math.Abs(p.R.Height - norm.Height) < 2)
+                return false;
             p.Device = device;
             p.R = norm;
             Save();
+            return true;
         }
 
         public void ForgetPosition(string exe)
@@ -1579,6 +1587,11 @@ namespace SnoopWinZones
         [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
         [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
 
+        public delegate bool EnumProc(IntPtr h, IntPtr l);
+        public delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
+        public const uint SWP_NOZORDER = 0x0004;
+        public const uint SWP_NOACTIVATE = 0x0010;
+        public const uint SWP_NOOWNERZORDER = 0x0200;
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
@@ -1621,14 +1634,28 @@ namespace SnoopWinZones
 
         public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
         public const uint EVENT_SYSTEM_MOVESIZEEND = 0x000B;
+
+        private static readonly Dictionary<IntPtr, long> _lastMove = new Dictionary<IntPtr, long>();
+        private static int _lastMoveTick;
+
+        /// <summary>Marco do ultimo movimento (arraste ou encaixe) de uma janela. Usado para
+        /// guardar a posicao de janelas movidas pelas setas do Windows, teclado ou menus,
+        /// que nao dispara arraste nenhum.</summary>
+        public static void NoteMove(IntPtr h)
+        {
+            if (h == IntPtr.Zero) return;
+            long now = Environment.TickCount;
+            _lastMove[h] = now;
+            if (unchecked(now - _lastMoveTick) > 60000 || _lastMove.Count > 400) { _lastMove.Clear(); _lastMoveTick = unchecked((int)now); }
+        }
+
+        public static bool MovedSince(IntPtr h, long since)
+        {
+            long t;
+            if (!_lastMove.TryGetValue(h, out t)) return false;
+            return t > since;
+        }
         public const uint EVENT_SYSTEM_MOVESIZESTART = 0x000A;
-
-        public delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
-        public delegate bool EnumProc(IntPtr h, IntPtr l);
-
-        public const uint SWP_NOZORDER = 0x0004;
-        public const uint SWP_NOACTIVATE = 0x0010;
-        public const uint SWP_NOOWNERZORDER = 0x0200;
 
         public static Rectangle Rect(IntPtr h)
         {
@@ -2074,7 +2101,6 @@ namespace SnoopWinZones
             if (Kind == KindHot) return;    // a camada quente e' animada pelo App (ShowHot/StepHot)
             Render();
         }
-
 
         private bool ComputeHover(Point screenPt)
         {
@@ -4037,6 +4063,7 @@ namespace SnoopWinZones
                 int t0 = Environment.TickCount;
                 try { CheckNewWindows(); } catch (Exception ex) { Log("pins err " + ex.Message); }
                 try { RestorePlacements(); } catch (Exception ex2) { Log("restore err " + ex2.Message); }
+                try { KeepPlacementsInSync(); } catch (Exception ex3) { Log("sync err " + ex3.Message); }
                 HandleUpdates();
                 int dt = unchecked(Environment.TickCount - t0);
                 if (dt > 150) Log("tick lento " + dt + "ms");
@@ -4157,6 +4184,8 @@ namespace SnoopWinZones
             if (h == IntPtr.Zero || r.IsEmpty) return;
             Log("  -> " + r);
             SnapAnimated(h, r);
+            Win32.NoteMove(h);
+            _lastUserMove = unchecked((long)Environment.TickCount);
             RecordPlacement(h);
         }
 
@@ -4249,13 +4278,26 @@ namespace SnoopWinZones
             {
                 if (idObject != 0 || hwnd == IntPtr.Zero) return;
                 if (_movingHwnd == hwnd) _movingHwnd = IntPtr.Zero;
+                Win32.NoteMove(hwnd);
+                _lastUserMove = unchecked((long)Environment.TickCount);
                 if (!Win32.IsCandidate(hwnd)) return;
                 RecordPlacement(hwnd);
+                AfterUserMove(hwnd);
             }
             catch (Exception ex) { Log("move end err " + ex.Message); }
         }
 
         private void RecordPlacement(IntPtr h)
+        {
+            try { RecordPlacementCore(h); }
+            catch (Exception ex) { Log("record err " + ex.Message); }
+        }
+
+        /// <summary>Instante do ultimo movimento feito pelo usuario. Janela mexida depois disso
+        /// guarda a posicao atual em vez de ser empurrada de volta para a ultima salva.</summary>
+        private long _lastUserMove;
+
+        private void RecordPlacementCore(IntPtr h)
         {
             if (h == IntPtr.Zero || !_cfg.RememberPositions) return;
             if (Win32.IsZoomed(h) || Win32.IsIconic(h)) return;
@@ -4265,7 +4307,24 @@ namespace SnoopWinZones
             if (m == null) return;
             Rectangle r = Win32.FrameRect(h);
             if (r.Width < 120 || r.Height < 80) return;
-            _cfg.RememberPosition(exe, m.Device, Layouts.Normalize(m.Bounds, r));
+            if (_cfg.RememberPosition(exe, m.Device, Layouts.Normalize(m.Bounds, r)))
+                Log("lembrar " + exe + " -> " + r);
+        }
+
+        /// <summary>Fim do arraste/redimensionamento. Alem de gravar a posicao, acorda o
+        /// reencaixe dos programas fixados: uma janela que o usuario largou fora da zona
+        /// ficava fora ate' o app reiniciar.</summary>
+        private void AfterUserMove(IntPtr h)
+        {
+            if (_cfg.Pins.Count == 0) return;
+            string exe = Win32.ExeOf(h);
+            if (exe.Length == 0) return;
+            foreach (Pin p in _cfg.Pins)
+            {
+                if (!string.Equals(p.Exe, exe, StringComparison.OrdinalIgnoreCase)) continue;
+                SnapWindow(h, Monitors.FromWindow(_mons, h), p.Zone);
+                return;
+            }
         }
 
         private void RestorePlacements()
@@ -4283,6 +4342,9 @@ namespace SnoopWinZones
                 if (mortas != null) foreach (IntPtr hp in mortas) _placed.Remove(hp);
             }
             IntPtr movendo = _movingHwnd;
+            // janela que o usuario mexeu recentemente (arraste, encaixe ou setas do Windows)
+            // guarda essa posicao em vez de voltar para a ultima que foi salva
+            long movido = _lastUserMove;
             Win32.EnumWindows(delegate(IntPtr h, IntPtr l)
             {
                 if (h == movendo) return true;               // nao mexer no que o usuario esta arrastando
@@ -4294,6 +4356,7 @@ namespace SnoopWinZones
                 if (exe.Length == 0) return true;
                 Placement p = _cfg.FindPlacement(exe);
                 if (p == null) return true;
+                if (Win32.MovedSince(h, movido)) { RecordPlacement(h); return true; }
                 Mon m = null;
                 foreach (Mon mm in _mons) if (mm.Device == p.Device) { m = mm; break; }
                 if (m == null) return true;
@@ -4306,6 +4369,51 @@ namespace SnoopWinZones
                 Win32.Snap(h, target);
                 return true;
             }, IntPtr.Zero);
+        }
+
+        /// <summary>Rede de seguranca do "lembrar onde a janela foi arrastada": a posicao
+        /// gravada tem que acompanhar o que esta na tela. Se a janela mudou de lugar por um
+        /// caminho que nao dispara arraste (setas do Windows, Win+setas, menu do sistema) ou
+        /// se um restore antigo a jogou para outro ponto, a posicao atual passa a ser a
+        /// lembrada. O arquivo so e' regravado quando o retangulo muda de verdade.</summary>
+        private readonly Dictionary<IntPtr, Rectangle> _posCheck = new Dictionary<IntPtr, Rectangle>();
+
+        private void KeepPlacementsInSync()
+        {
+            if (!_cfg.RememberPositions) return;
+            IntPtr movendo = _movingHwnd;
+            List<IntPtr> vivos = new List<IntPtr>();
+            Win32.EnumWindows(delegate(IntPtr h, IntPtr l)
+            {
+                if (h == movendo) return true;
+                if (!Win32.IsCandidate(h)) return true;
+                if (Win32.IsZoomed(h) || Win32.IsIconic(h)) return true;
+                Rectangle r = Win32.FrameRect(h);
+                if (r.Width <= 0 || r.Height <= 0) return true;
+                string exe = Win32.ExeOf(h);
+                if (exe.Length == 0) return true;
+                vivos.Add(h);
+                // sem posicao salva ainda (programa novo) tambem conta: a primeira vez que a
+                // janela fica parada num lugar ela passa a ser lembrada, sem precisar arrastar
+                Rectangle prev;
+                if (!_posCheck.TryGetValue(h, out prev)) { _posCheck[h] = r; return true; }
+                if (prev.X != r.X || prev.Y != r.Y || prev.Width != r.Width || prev.Height != r.Height)
+                {
+                    _posCheck[h] = r;
+                    return true;
+                }
+                RecordPlacement(h);            // mesma posicao em duas verificacoes: grava
+                return true;
+            }, IntPtr.Zero);
+            if (_posCheck.Count > 0)
+            {
+                List<IntPtr> mortas = null;
+                foreach (IntPtr hp in _posCheck.Keys)
+                {
+                    if (!vivos.Contains(hp)) { if (mortas == null) mortas = new List<IntPtr>(); mortas.Add(hp); }
+                }
+                if (mortas != null) foreach (IntPtr hp in mortas) _posCheck.Remove(hp);
+            }
         }
 
         private void CheckUpdatesNow()

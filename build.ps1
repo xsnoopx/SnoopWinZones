@@ -10,6 +10,8 @@ New-Item -ItemType Directory -Force -Path (Join-Path $root "dist") | Out-Null
   /win32icon:"$root\assets\app.ico" `
   /win32manifest:"$root\src\app.manifest" `
   /resource:"$root\assets\logo-512.png,SnoopWinZones.logo.png" `
+  /resource:"$root\assets\qr-pix.png,SnoopWinZones.qr-pix.png" `
+  /resource:"$root\assets\pix-payload.txt,SnoopWinZones.pix-payload.txt" `
   /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
   "$root\src\SnoopWinZones.cs"
 if ($LASTEXITCODE -ne 0) { throw "falha ao compilar (exit $LASTEXITCODE)" }
