@@ -10,7 +10,7 @@ Zonas de encaixe para Windows no estilo do **Snoop App's** — arraste uma janel
 - **Encaixe só arrastando**: opção na configuração para dispensar o Shift — arraste e solte a janela sobre a zona.
 - **Editor de zonas customizadas**: desenhe zonas arrastando, mova e redimensione com precisão (setas = 10 px, Shift = 1 px), duplique com **Ctrl+D** ou pelo botão *Nova zona*, ímã nas bordas (segure **Alt** para soltar), **Ctrl+Z** desfaz, **ENTER** salva e **ESC** sai. O desenho é salvo por monitor e continua lá ao reabrir.
 - De 1 a 16 zonas, espaço entre zonas e borda configuráveis por monitor.
-- **Memoriza onde a janela foi arrastada**: ao reabrir, o programa volta no mesmo lugar até você arrastar para outro.
+- **Memoriza onde a janela foi arrastada**: ao reabrir, o programa volta no mesmo lugar até você arrastar para outro. Vale também para o canto e o tamanho da janela de configuração.
 - **Janelas fixadas** (Ctrl+Alt+P) voltam à zona depois de maximizar, minimizar ou reiniciar o app.
 - Bandeja do sistema, atalhos globais e **atualização automática**.
 - Executa sempre **como administrador** (necessário para o hook do mouse e para mover janelas elevadas).

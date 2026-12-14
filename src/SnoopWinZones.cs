@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.12";
+        public const string Version = "1.0.13";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -1704,9 +1704,9 @@ namespace SnoopWinZones
 
         // z = area VISIVEL desejada: expande o retangulo da janela pelas bordas
         // invisiveis para que o desenho dela encoste exatamente na zona
-        public static void Snap(IntPtr h, Rectangle z)
+        public static bool Snap(IntPtr h, Rectangle z)
         {
-            if (h == IntPtr.Zero) return;
+            if (h == IntPtr.Zero) return false;
             bool zoomed = IsZoomed(h);
             if (zoomed)
             {
@@ -1726,6 +1726,9 @@ namespace SnoopWinZones
             bool ok = SetWindowPos(h, IntPtr.Zero, z.X - l, z.Y - t, z.Width + l + r, z.Height + t + b, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
             int err = Marshal.GetLastWin32Error();
             Program.Log("  setpos ok=" + ok + " err=" + err + " zoomed=" + zoomed + " bordas=" + l + "," + t + "," + r + "," + b);
+            if (!ok) return false;
+            Rectangle cur = Rect(h);
+            return Math.Abs(cur.X - z.X) < 3 && Math.Abs(cur.Y - z.Y) < 3;
         }
 
         // passo da animacao: move a moldura da janela sem mexer no foco nem forcar repintura
@@ -4183,6 +4186,10 @@ namespace SnoopWinZones
         {
             if (h == IntPtr.Zero || r.IsEmpty) return;
             Log("  -> " + r);
+            // pedido do usuario (zona, atalho, arraste ou reaplicacao): a janela vai para a
+            // zona mesmo que a memoria de posicao mandasse outro lugar, e o que fica gravado
+            // e' a zona, nao o retangulo que ela tinha antes de deslizar ate' la
+            _userSnap[h] = unchecked((long)Environment.TickCount);
             SnapAnimated(h, r);
             Win32.NoteMove(h);
             _lastUserMove = unchecked((long)Environment.TickCount);
@@ -4224,6 +4231,7 @@ namespace SnoopWinZones
             it.FromZoomed = Win32.IsZoomed(h);
             it.Anim = _snapJob.Count < 3 && it.From.Width > 60 && it.From.Height > 60;
             it.Start = Environment.TickCount;
+            it.User = IsUserSnap(h);
             _snapJob[h] = it;
             if (!it.Anim) Win32.Snap(h, target);
         }
@@ -4234,6 +4242,7 @@ namespace SnoopWinZones
             public Rectangle From, Target;
             public bool FromZoomed, Anim;
             public int Start;
+            public bool User;
         }
 
         private readonly Dictionary<IntPtr, SnapAnimItem> _snapJob = new Dictionary<IntPtr, SnapAnimItem>();
@@ -4256,6 +4265,9 @@ namespace SnoopWinZones
                     {
                         Win32.Snap(h, it.Target);
                         if (done == null) done = new List<IntPtr>(); done.Add(h);
+                        // a janela so' chega na zona no fim da animacao (~110 ms): sem isso a
+                        // primeira verificacao depois da solta gravava o retangulo do comeco
+                        if (it.User) NoteSnapDone(h, it.Target);
                         continue;
                     }
                     double e = 1 - Math.Pow(1 - t, 3);   // ease-out
@@ -4281,6 +4293,7 @@ namespace SnoopWinZones
                 Win32.NoteMove(hwnd);
                 _lastUserMove = unchecked((long)Environment.TickCount);
                 if (!Win32.IsCandidate(hwnd)) return;
+                _posCheck.Remove(hwnd);        // rede de seguranca reprocessa a janela nova
                 RecordPlacement(hwnd);
                 AfterUserMove(hwnd);
             }
@@ -4297,34 +4310,116 @@ namespace SnoopWinZones
         /// guarda a posicao atual em vez de ser empurrada de volta para a ultima salva.</summary>
         private long _lastUserMove;
 
+        /// <summary>Instante do ultimo pedido explicito do usuario (zona, atalho, arraste) para
+        /// cada janela. Atalho de zona e arraste podem cair no mesmo tick, e o encaixe nao
+        /// pode ser desfeito por a memoria ter achado o novo lugar "recente".</summary>
+        private readonly Dictionary<IntPtr, long> _userSnap = new Dictionary<IntPtr, long>();
+
+        // enquanto a janela desliza ate' a zona, a memoria grava o destino (e nao o retangulo
+        // do meio do caminho), e a verificacao de posicao ignora a janela ate' ela assentar
+        private readonly Dictionary<IntPtr, Rectangle> _snapDone = new Dictionary<IntPtr, Rectangle>();
+
+        private bool IsUserSnap(IntPtr h)
+        {
+            long t;
+            if (!_userSnap.TryGetValue(h, out t)) return false;
+            return unchecked(Environment.TickCount - t) < 1500;
+        }
+
+        private void NoteSnapDone(IntPtr h, Rectangle target)
+        {
+            if (h == IntPtr.Zero || target.IsEmpty) return;
+            _snapDone[h] = target;
+            _posCheck.Remove(h);
+            if (_snapDone.Count > 200) _snapDone.Clear();
+        }
+
         private void RecordPlacementCore(IntPtr h)
         {
             if (h == IntPtr.Zero || !_cfg.RememberPositions) return;
             if (Win32.IsZoomed(h) || Win32.IsIconic(h)) return;
             string exe = Win32.ExeOf(h);
             if (exe.Length == 0) return;
-            Mon m = Monitors.FromWindow(_mons, h);
+            Mon m = null;
+            Rectangle r;
+            Rectangle fim;
+            if (_snapDone.TryGetValue(h, out fim))
+            {
+                // a janela acabou de ser encaixada: vale o destino, mesmo que o SetWindowPos
+                // ainda esteja concluindo (quando veio de uma maximizada, por exemplo)
+                r = fim;
+                m = Monitors.FromWindow(_mons, h);
+                if (m == null || m.Bounds.IsEmpty) foreach (Mon mm in _mons) if (mm.Bounds.Contains(new Point(r.X + r.Width / 2, r.Y + r.Height / 2))) { m = mm; break; }
+            }
+            else
+            {
+                m = Monitors.FromWindow(_mons, h);
+                if (m == null) return;
+                r = Win32.FrameRect(h);
+            }
             if (m == null) return;
-            Rectangle r = Win32.FrameRect(h);
             if (r.Width < 120 || r.Height < 80) return;
             if (_cfg.RememberPosition(exe, m.Device, Layouts.Normalize(m.Bounds, r)))
                 Log("lembrar " + exe + " -> " + r);
         }
 
-        /// <summary>Fim do arraste/redimensionamento. Alem de gravar a posicao, acorda o
-        /// reencaixe dos programas fixados: uma janela que o usuario largou fora da zona
-        /// ficava fora ate' o app reiniciar.</summary>
+        /// <summary>Fim do arraste/redimensionamento: reencaixa na hora os programas fixados.
+        /// Sair de uma zona (ou redimensionar) NAO reencaixa mais, senao a memoria de posicao
+        /// era desfeita a cada movimento e a janela sempre voltava para a zona.</summary>
         private void AfterUserMove(IntPtr h)
         {
+            _posCheck.Remove(h);               // a janela vai para outro lugar: reprocessar
+            if (IsUserSnap(h)) return;         // encaixada sozinha pelo app: nao reencaixar por cima
             if (_cfg.Pins.Count == 0) return;
             string exe = Win32.ExeOf(h);
             if (exe.Length == 0) return;
+            Mon m = Monitors.FromWindow(_mons, h);
+            if (m == null) return;
+            Rectangle r = Win32.Rect(h);
+            Point c = new Point(r.X + r.Width / 2, r.Y + r.Height / 2);
+            List<Rectangle> zs = _cfg.For(m.Device).Compute(m.Bounds);
+            int zona = -1;
+            for (int i = 0; i < zs.Count; i++) if (zs[i].Contains(c)) { zona = i; break; }
             foreach (Pin p in _cfg.Pins)
             {
                 if (!string.Equals(p.Exe, exe, StringComparison.OrdinalIgnoreCase)) continue;
-                SnapWindow(h, Monitors.FromWindow(_mons, h), p.Zone);
+                // arrastou dentro da mesma zona: pequeno ajuste, mas continua onde o usuario
+                // deixou; arrastou para outra zona: passa a ser essa a zona fixada
+                if (zona >= 0 && zona != p.Zone)
+                {
+                    p.Zone = zona;
+                    _cfg.Save();
+                }
+                if (zona >= 0) return;
+                SnapWindow(h, m, p.Zone);
                 return;
             }
+        }
+
+        /// <summary>A janela de configuracao esta aberta o tempo todo para o app (ela nao e'
+        /// candidata enquanto visivel), entao era a unica que nunca era lembrada. No fechar a
+        /// ultima posicao (e o tamanho) passa a ser a guardada, ao lado de todas as outras.</summary>
+        private void RememberClosedForm(Form f)
+        {
+            try
+            {
+                if (!_cfg.RememberPositions || f == null) return;
+                if (f.WindowState != FormWindowState.Normal) return;
+                Rectangle r = Win32.FrameRect(f.Handle);
+                if (r.Width < 120 || r.Height < 80) return;
+                Mon m = Monitors.FromWindow(_mons, f.Handle);
+                if (m == null) return;
+                Rectangle norm = Layouts.Normalize(m.Bounds, r);
+                // a proxima verificacao do Windows nao deve reverter o que acabou de ser gravado
+                Win32.NoteMove(f.Handle);
+                _userSnap[f.Handle] = unchecked((long)Environment.TickCount);
+                _posCheck.Remove(f.Handle);
+                string exe = Win32.ExeOf(f.Handle);
+                if (exe.Length == 0) exe = Path.GetFileName(Application.ExecutablePath);
+                if (_cfg.RememberPosition(exe, m.Device, norm))
+                    Log("lembrar config -> " + r);
+            }
+            catch (Exception ex) { Log("remember config err " + ex.Message); }
         }
 
         private void RestorePlacements()
@@ -4342,12 +4437,15 @@ namespace SnoopWinZones
                 if (mortas != null) foreach (IntPtr hp in mortas) _placed.Remove(hp);
             }
             IntPtr movendo = _movingHwnd;
-            // janela que o usuario mexeu recentemente (arraste, encaixe ou setas do Windows)
-            // guarda essa posicao em vez de voltar para a ultima que foi salva
+            // janela arrastada pelo usuario DEPOIS da ultima verificacao guarda essa posicao
+            // em vez de voltar para a ultima salva. Janela criada/restaurada pelo Windows,
+            // aberta em outro canto ou que trocou de tamanho continua indo para a lembrada
             long movido = _lastUserMove;
             Win32.EnumWindows(delegate(IntPtr h, IntPtr l)
             {
                 if (h == movendo) return true;               // nao mexer no que o usuario esta arrastando
+                if (_snapJob.ContainsKey(h)) return true;    // encaixando agora: resultado definido
+                if (IsUserSnap(h)) return true;              // o usuario mandou para a zona; o encaixe comeca em instantes
                 if (!Win32.IsCandidate(h)) return true;
                 if (_placed.Contains(h)) return true;
                 if (Win32.IsZoomed(h) || Win32.IsIconic(h)) return true;
@@ -4356,7 +4454,7 @@ namespace SnoopWinZones
                 if (exe.Length == 0) return true;
                 Placement p = _cfg.FindPlacement(exe);
                 if (p == null) return true;
-                if (Win32.MovedSince(h, movido)) { RecordPlacement(h); return true; }
+                if (_lastUserMove >= _posCheckTick && Win32.MovedSince(h, movido)) { RecordPlacement(h); return true; }
                 Mon m = null;
                 foreach (Mon mm in _mons) if (mm.Device == p.Device) { m = mm; break; }
                 if (m == null) return true;
@@ -4378,14 +4476,21 @@ namespace SnoopWinZones
         /// lembrada. O arquivo so e' regravado quando o retangulo muda de verdade.</summary>
         private readonly Dictionary<IntPtr, Rectangle> _posCheck = new Dictionary<IntPtr, Rectangle>();
 
+        /// <summary>Ultima vez que uma janela foi vista numa posicao nova. O encaixe (atalho)
+        /// pode chegar no mesmo tick e nao pode ser desfeito por um move antigo.</summary>
+        private long _posCheckTick;
+
         private void KeepPlacementsInSync()
         {
+            _posCheckTick = unchecked((long)Environment.TickCount);
             if (!_cfg.RememberPositions) return;
             IntPtr movendo = _movingHwnd;
             List<IntPtr> vivos = new List<IntPtr>();
             Win32.EnumWindows(delegate(IntPtr h, IntPtr l)
             {
                 if (h == movendo) return true;
+                // indo para uma zona agora: o lugar de onde ela saiu nao pode ser "lembrado"
+                if (_snapJob.ContainsKey(h) || IsUserSnap(h)) return true;
                 if (!Win32.IsCandidate(h)) return true;
                 if (Win32.IsZoomed(h) || Win32.IsIconic(h)) return true;
                 Rectangle r = Win32.FrameRect(h);
@@ -4400,6 +4505,7 @@ namespace SnoopWinZones
                 if (prev.X != r.X || prev.Y != r.Y || prev.Width != r.Width || prev.Height != r.Height)
                 {
                     _posCheck[h] = r;
+                    _posCheckTick = unchecked((long)Environment.TickCount);
                     return true;
                 }
                 RecordPlacement(h);            // mesma posicao em duas verificacoes: grava
@@ -4511,6 +4617,49 @@ namespace SnoopWinZones
             MessageBox.Show(text, Lang.F("menu.about", Brand.Name), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
+        /// <summary>Move a janela de configuracao para a posicao lembrada quando foi fechada.
+        /// O formulario reajusta o lugar ao aplicar a escala e o Windows reposiciona a janela
+        /// logo depois de aparecer, entao conferimos por alguns instantes em vez de uma vez.</summary>
+        private void RestoreFormPlacement(Form f)
+        {
+            if (f == null || f.IsDisposed) return;
+            int left = 6;
+            System.Windows.Forms.Timer t = null;
+            t = new System.Windows.Forms.Timer();
+            t.Interval = 250;
+            int forced = 0;
+            t.Tick += new EventHandler(delegate(object s, EventArgs e)
+            {
+                left--;
+                if (f.IsDisposed || left <= 0) { t.Stop(); t.Dispose(); return; }
+                try
+                {
+                    // mesma chave que RecordPlacement/RememberClosedForm usam: o nome do exe
+                    Placement p = _cfg.FindPlacement(Path.GetFileName(Application.ExecutablePath));
+                    if (p == null) return;
+                    Mon m = null;
+                    foreach (Mon mm in _mons) if (mm.Device == p.Device) { m = mm; break; }
+                    if (m == null) return;
+                    List<Rectangle> one = new List<Rectangle>();
+                    one.Add(p.R);
+                    // o lugar lembrado e' absoluto: quando o Windows entrega ao Windows Forms um
+                    // retangulo escalado (monitor virtual), Canvas() tambem escalaria o tamanho;
+                    // forcamos o tamanho lembrado e deixamos so' o lugar sair do Canvas
+                    Rectangle target = Layouts.Canvas(m.Bounds, one)[0];
+                    target.Width = Math.Max(320, Math.Min(target.Width, m.Bounds.Width));
+                    target.Height = Math.Max(240, Math.Min(target.Height, m.Bounds.Height));
+                    Rectangle cur = Win32.FrameRect(f.Handle);
+                    if (cur.IsEmpty) return;
+                    bool inPlace = (Math.Abs(cur.X - target.X) <= 2 && Math.Abs(cur.Y - target.Y) <= 2);
+                    if (inPlace && forced >= 2) { t.Stop(); t.Dispose(); return; }
+                    Log("config para " + target);
+                    if (Win32.Snap(f.Handle, target)) forced++;
+                }
+                catch (Exception ex) { Log("config restore err " + ex.Message); }
+            });
+            t.Start();
+        }
+
         private ConfigForm _cfgForm;
 
         private void OpenConfig()
@@ -4533,13 +4682,19 @@ namespace SnoopWinZones
                 ConfigForm f = new ConfigForm(_mons, _cfg, new Func<Mon, bool>(OpenCanvasEditor), new Action(CheckUpdatesNow), new Action(ReopenAfterLanguageChange));
                 // o fundo agora e desenhado pelo proprio app (liquid glass), sem capturar a tela
                 _cfgForm = f;
-                f.FormClosed += new FormClosedEventHandler(delegate(object s, FormClosedEventArgs e) { if (s == _cfgForm) _cfgForm = null; });
+                f.FormClosed += new FormClosedEventHandler(delegate(object s, FormClosedEventArgs e)
+                {
+                    if (s != _cfgForm) return;
+                    _cfgForm = null;
+                    RememberClosedForm((Form)s);
+                });
                 // traz para a frente mesmo com outra janela em tela cheia no monitor
                 f.TopMost = true;
                 f.Show();
                 f.Activate();
                 f.BringToFront();
                 f.TopMost = false;
+                RestoreFormPlacement(f);
             }
             catch (Exception ex) { Log("config err " + ex.Message); }
         }
