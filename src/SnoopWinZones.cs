@@ -26,7 +26,7 @@ namespace SnoopWinZones
     internal static class Brand
     {
         public const string Name = "Snoop WinZones";
-        public const string Version = "1.0.13";
+        public const string Version = "1.0.14";
         public const string Author = "xSnoopx";
         public const string Repo = "xsnoopx/SnoopWinZones";
         public const string Site = "https://snoop-apps.pages.dev/";
@@ -1401,6 +1401,10 @@ namespace SnoopWinZones
         public string Exe;
         public string Device;
         public Rectangle R;
+        // titulo da janela no momento em que a posicao foi guardada. O mesmo programa pode ter
+        // varias janelas (duas do Chrome, uma no YouTube e outra no Musescore): sem isso a
+        // ultima gravada sobrescrevia a outra e a posicao ficava oscilando entre elas
+        public string Title = "";
     }
 
     internal class Config
@@ -1418,18 +1422,86 @@ namespace SnoopWinZones
         {
             if (exe == null) return null;
             for (int i = 0; i < Positions.Count; i++)
-                if (string.Equals(Positions[i].Exe, exe, StringComparison.OrdinalIgnoreCase)) return Positions[i];
+                if (string.Equals(Positions[i].Exe, exe, StringComparison.OrdinalIgnoreCase)
+                        && Positions[i].Title.Length == 0) return Positions[i];
             return null;
+        }
+
+        /// <summary>Procurar a posicao de uma janela. O programa sozinho (exe) e' chave de
+        /// compatibilidade com as versoes anteriores; quando o titulo e' conhecido ele vale
+        /// mais, porque duas janelas do mesmo programa guardam posicoes diferentes. So acha
+        /// a mesma janela (titulo igual ou o mesmo prefixo) — nunca a de outra janela.</summary>
+        public Placement FindPlacement(string exe, string title)
+        {
+            if (exe == null) return null;
+            if (title == null || title.Length == 0) return FindPlacement(exe);
+            Placement pai = null;
+            for (int i = 0; i < Positions.Count; i++)
+            {
+                Placement c = Positions[i];
+                if (!string.Equals(c.Exe, exe, StringComparison.OrdinalIgnoreCase) || c.Title == null || c.Title.Length == 0) continue;
+                if (string.Equals(c.Title, title, StringComparison.OrdinalIgnoreCase)) return c;
+                if (pai == null && TitleKey(c.Title) == TitleKey(title)) pai = c;
+            }
+            return pai;
+        }
+
+        private Placement Untitled(string exe)
+        {
+            for (int i = 0; i < Positions.Count; i++)
+                if (string.Equals(Positions[i].Exe, exe, StringComparison.OrdinalIgnoreCase)
+                        && (Positions[i].Title == null || Positions[i].Title.Length == 0)) return Positions[i];
+            return null;
+        }
+
+        /// <summary>Pedaco do titulo que identifica a janela mesmo com outro conteudo: o
+        /// YouTube muda o video, o editor muda o arquivo, e ainda assim e' a mesma janela.</summary>
+        public static string TitleKey(string title)
+        {
+            if (title == null) return "";
+            string t = title.Trim();
+            int corte = t.IndexOf(" - G", StringComparison.OrdinalIgnoreCase);
+            if (corte > 2) t = t.Substring(0, corte);
+            if (t.Length > 48) t = t.Substring(0, 48);
+            return t.Trim().ToLowerInvariant();
+        }
+
+        /// <summary>Devolve a posicao guardada para essa janela (pelo titulo) ou cria uma nova.</summary>
+        public Placement Slot(string exe, string title)
+        {
+            if (exe == null) return null;
+            string t = title == null ? "" : title.Trim();
+            Placement p = t.Length == 0 ? null : FindPlacement(exe, t);
+            if (p == null)
+            {
+                // a posicao antiga, gravada sem titulo, e' adotada pela primeira janela que
+                // fechar: assim ninguem perde o que estava guardado antes da atualizacao
+                p = Untitled(exe);
+                if (p != null && t.Length > 0) p.Title = t;
+            }
+            if (p == null)
+            {
+                p = new Placement();
+                p.Exe = exe;
+                p.Title = t;
+                Positions.Add(p);
+            }
+            return p;
         }
 
         /// <summary>Guarda onde a janela ficou. Devolve falso quando nada mudou (o arraste de
         /// um pixel gravava o arquivo todo a cada solta).</summary>
         public bool RememberPosition(string exe, string device, Rectangle norm)
         {
+            return RememberPosition(exe, null, device, norm);
+        }
+
+        public bool RememberPosition(string exe, string title, string device, Rectangle norm)
+        {
             if (exe == null || device == null || norm.Width <= 0 || norm.Height <= 0) return false;
-            Placement p = FindPlacement(exe);
-            if (p == null) { p = new Placement(); p.Exe = exe; Positions.Add(p); }
-            if (p != null
+            Placement p = Slot(exe, title);
+            if (p == null) return false;
+            if (p.Device != null
                     && string.Equals(p.Device, device, StringComparison.OrdinalIgnoreCase)
                     && Math.Abs(p.R.X - norm.X) < 2 && Math.Abs(p.R.Y - norm.Y) < 2
                     && Math.Abs(p.R.Width - norm.Width) < 2 && Math.Abs(p.R.Height - norm.Height) < 2)
@@ -1540,6 +1612,9 @@ namespace SnoopWinZones
                         int.TryParse(p[5], out h);
                         pl.R = new Rectangle(x, y, w, h);
                         pl.Exe = p[6];
+                        // 1.0.14: coluna do titulo. Arquivo antigo (6 campos) continua valendo
+                        if (p.Length >= 8) pl.Title = p[7];
+                        else pl.Title = "";
                         if (pl.R.Width > 0 && pl.R.Height > 0) Positions.Add(pl);
                     }
                     else if (p.Length >= 3 && p[0] == "SETTING" && p[1] == "remember")
@@ -1572,7 +1647,8 @@ namespace SnoopWinZones
                 }
                 foreach (Pin p in Pins) lines.Add("PIN\t" + p.Exe + "\t" + p.Device + "\t" + p.Zone);
                 foreach (Placement pl in Positions)
-                    lines.Add("POS\t" + pl.Device + "\t" + pl.R.X + "\t" + pl.R.Y + "\t" + pl.R.Width + "\t" + pl.R.Height + "\t" + pl.Exe);
+                    lines.Add("POS\t" + pl.Device + "\t" + pl.R.X + "\t" + pl.R.Y + "\t" + pl.R.Width + "\t" + pl.R.Height + "\t" + pl.Exe
+                        + "\t" + (pl.Title == null ? "" : pl.Title.Replace("\t", " ").Replace("\r", " ").Replace("\n", " ")));
                 lines.Add("SETTING\tremember\t" + (RememberPositions ? "1" : "0"));
                 lines.Add("SETTING\tdragsnap\t" + (SnapOnDrag ? "1" : "0"));
                 lines.Add("SETTING\tlang\t" + (Language.Length == 0 ? Lang.SystemDefault() : Language));
@@ -1707,6 +1783,7 @@ namespace SnoopWinZones
         public static bool Snap(IntPtr h, Rectangle z)
         {
             if (h == IntPtr.Zero) return false;
+            if (!IsWindow(h)) return false;     // fechada entre a listagem e agora
             bool zoomed = IsZoomed(h);
             if (zoomed)
             {
@@ -1727,8 +1804,12 @@ namespace SnoopWinZones
             int err = Marshal.GetLastWin32Error();
             Program.Log("  setpos ok=" + ok + " err=" + err + " zoomed=" + zoomed + " bordas=" + l + "," + t + "," + r + "," + b);
             if (!ok) return false;
-            Rectangle cur = Rect(h);
-            return Math.Abs(cur.X - z.X) < 3 && Math.Abs(cur.Y - z.Y) < 3;
+            if (!IsWindow(h)) return false;
+            // o SetWindowPos pode ser aceito e a janela ainda estar no meio do caminho (o
+            // Chrome reencaixa sozinho): quem chama confere de novo no proximo tick
+            Rectangle cur = Win32.FrameRect(h);
+            if (cur.IsEmpty) return false;
+            return Math.Abs(cur.X - z.X) < 6 && Math.Abs(cur.Y - z.Y) < 6;
         }
 
         // passo da animacao: move a moldura da janela sem mexer no foco nem forcar repintura
@@ -1812,6 +1893,18 @@ namespace SnoopWinZones
             if (_myPid < 0) _myPid = System.Diagnostics.Process.GetCurrentProcess().Id;
             if (pid == (uint)_myPid) return false;
             return true;
+        }
+
+        /// <summary>Titulo da janela (o que aparece na barra de tarefas). Usado para separar
+        /// duas janelas do mesmo programa na memoria de posicao.</summary>
+        public static string Title(IntPtr h)
+        {
+            if (h == IntPtr.Zero) return "";
+            int n = GetWindowTextLength(h);
+            if (n <= 0) return "";
+            StringBuilder sb = new StringBuilder(n + 2);
+            GetWindowText(h, sb, sb.Capacity);
+            return sb.ToString().Trim();
         }
 
     }
@@ -4302,7 +4395,13 @@ namespace SnoopWinZones
 
         private void RecordPlacement(IntPtr h)
         {
-            try { RecordPlacementCore(h); }
+            try
+            {
+                RecordPlacementCore(h);
+                // gravou: a janela parou num lugar novo, o encaixe nao tem motivo para puxa-la
+                // de volta para o que estava escrito antes
+                Win32.NoteMove(h);
+            }
             catch (Exception ex) { Log("record err " + ex.Message); }
         }
 
@@ -4359,8 +4458,8 @@ namespace SnoopWinZones
             }
             if (m == null) return;
             if (r.Width < 120 || r.Height < 80) return;
-            if (_cfg.RememberPosition(exe, m.Device, Layouts.Normalize(m.Bounds, r)))
-                Log("lembrar " + exe + " -> " + r);
+            if (_cfg.RememberPosition(exe, Win32.Title(h), m.Device, Layouts.Normalize(m.Bounds, r)))
+                Log("lembrar " + exe + " \"" + Win32.Title(h) + "\" -> " + r);
         }
 
         /// <summary>Fim do arraste/redimensionamento: reencaixa na hora os programas fixados.
@@ -4416,7 +4515,7 @@ namespace SnoopWinZones
                 _posCheck.Remove(f.Handle);
                 string exe = Win32.ExeOf(f.Handle);
                 if (exe.Length == 0) exe = Path.GetFileName(Application.ExecutablePath);
-                if (_cfg.RememberPosition(exe, m.Device, norm))
+                if (_cfg.RememberPosition(exe, Win32.Title(f.Handle), m.Device, norm))
                     Log("lembrar config -> " + r);
             }
             catch (Exception ex) { Log("remember config err " + ex.Message); }
@@ -4425,6 +4524,7 @@ namespace SnoopWinZones
         private void RestorePlacements()
         {
             if (!_cfg.RememberPositions || _cfg.Positions.Count == 0) return;
+            _tickNow = unchecked((long)Environment.TickCount);
             // remove handles de janelas que ja fecharam (antes limpava tudo a cada 5 min,
             // o que reencaixava janelas no meio do uso e dava a sensacao de travamento)
             if (_placed.Count > 0)
@@ -4452,7 +4552,7 @@ namespace SnoopWinZones
                 _placed.Add(h);
                 string exe = Win32.ExeOf(h);
                 if (exe.Length == 0) return true;
-                Placement p = _cfg.FindPlacement(exe);
+                Placement p = _cfg.FindPlacement(exe, Win32.Title(h));
                 if (p == null) return true;
                 if (_lastUserMove >= _posCheckTick && Win32.MovedSince(h, movido)) { RecordPlacement(h); return true; }
                 Mon m = null;
@@ -4463,8 +4563,26 @@ namespace SnoopWinZones
                 Rectangle target = Layouts.Canvas(m.Bounds, one)[0];
                 Rectangle cur = Win32.Rect(h);
                 if (Math.Abs(cur.X - target.X) < 3 && Math.Abs(cur.Y - target.Y) < 3 && Math.Abs(cur.Width - target.Width) < 3) return true;
-                Log("restore " + exe + " -> " + target);
-                Win32.Snap(h, target);
+                // escrito agora (arraste do usuario, ou a rede de seguranca viu a janela parada
+                // num canto novo): a posicao gravada ja e' esta. Encaixar de novo devolveria a
+                // janela para onde ela estava antes do arraste, que era exatamente o bug de
+                // lembrar a posicao errada
+                if (Win32.MovedSince(h, _posCheckTick)) return true;
+                // janela que recusou o encaixe agora (o Chrome reencaixa depois de um instante):
+                // insiste por alguns segundos em vez de desistir para sempre, mas sem inundar o log
+                long falhou;
+                if (_restoreFails.TryGetValue(h, out falhou) && unchecked(_tickNow - falhou) < 6000 && Win32.MovedSince(h, falhou)) return true;
+                // a janela pode ter sido fechada/criada de novo entre a listagem e o SetWindowPos
+                // (o Chrome faz isso ao trocar de janela). Sem conferir a volta, o app achava
+                // que tinha encaixado, tentava de novo 900 ms depois e ainda gravava a posicao
+                Log("restore " + exe + " \"" + Win32.Title(h) + "\" -> " + target);
+                if (!Win32.Snap(h, target))
+                {
+                    _placed.Remove(h);
+                    _restoreFails[h] = _tickNow;
+                    Log("  restore falhou (janela sumiu?)");
+                }
+                else _restoreFails.Remove(h);
                 return true;
             }, IntPtr.Zero);
         }
@@ -4479,6 +4597,12 @@ namespace SnoopWinZones
         /// <summary>Ultima vez que uma janela foi vista numa posicao nova. O encaixe (atalho)
         /// pode chegar no mesmo tick e nao pode ser desfeito por um move antigo.</summary>
         private long _posCheckTick;
+
+        // ultima vez que o encaixe de uma janela falhou (ela recusou a posicao): evita repetir
+        // o SetWindowPos a cada 900 ms numa janela que nao aceita, mas ainda tenta de novo se
+        // ela se mexer outra vez
+        private readonly Dictionary<IntPtr, long> _restoreFails = new Dictionary<IntPtr, long>();
+        private long _tickNow;
 
         private void KeepPlacementsInSync()
         {
@@ -4498,17 +4622,27 @@ namespace SnoopWinZones
                 string exe = Win32.ExeOf(h);
                 if (exe.Length == 0) return true;
                 vivos.Add(h);
-                // sem posicao salva ainda (programa novo) tambem conta: a primeira vez que a
-                // janela fica parada num lugar ela passa a ser lembrada, sem precisar arrastar
+                // so' grava o que nesta verificacao esta parado no mesmo lugar. Sem isso a janela
+                // que estava chegando a um lugar (ou que outra janela do mesmo programa acabou
+                // de sobrescrever) era gravada a cada 900 ms e a memoria ficava alternando entre
+                // duas zonas duas vezes por segundo
                 Rectangle prev;
-                if (!_posCheck.TryGetValue(h, out prev)) { _posCheck[h] = r; return true; }
-                if (prev.X != r.X || prev.Y != r.Y || prev.Width != r.Width || prev.Height != r.Height)
+                bool conhecido = _posCheck.TryGetValue(h, out prev);
+                bool mudou = !conhecido || prev.X != r.X || prev.Y != r.Y || prev.Width != r.Width || prev.Height != r.Height;
+                if (mudou)
                 {
+                    // primeira vez aqui ou mexida desde a ultima verificacao: guarda o retangulo
+                    // novo e espera a proxima, para nao gravar um lugar de passagem (janela
+                    // abrindo, encaixe a caminho, o usuario ainda arrastando)
                     _posCheck[h] = r;
                     _posCheckTick = unchecked((long)Environment.TickCount);
                     return true;
                 }
-                RecordPlacement(h);            // mesma posicao em duas verificacoes: grava
+                // parada no mesmo lugar em duas verificacoes seguidas: a posicao atual passa a
+                // ser a lembrada. Nao olha o que esta gravado: quem manda e' onde a janela esta',
+                // senao um restore antigo (ou um arraste que o app nao viu) deixava a memoria
+                // presa na zona antiga e a janela voltava para ela na proxima vez que abria
+                RecordPlacement(h);
                 return true;
             }, IntPtr.Zero);
             if (_posCheck.Count > 0)
@@ -4634,8 +4768,8 @@ namespace SnoopWinZones
                 if (f.IsDisposed || left <= 0) { t.Stop(); t.Dispose(); return; }
                 try
                 {
-                    // mesma chave que RecordPlacement/RememberClosedForm usam: o nome do exe
-                    Placement p = _cfg.FindPlacement(Path.GetFileName(Application.ExecutablePath));
+                    // mesma chave que RecordPlacement/RememberClosedForm usam: exe + titulo
+                    Placement p = _cfg.FindPlacement(Path.GetFileName(Application.ExecutablePath), Win32.Title(f.Handle));
                     if (p == null) return;
                     Mon m = null;
                     foreach (Mon mm in _mons) if (mm.Device == p.Device) { m = mm; break; }
